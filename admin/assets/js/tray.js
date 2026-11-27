@@ -2,7 +2,7 @@
 
 import { api, el, icon, iconButton, toast, confirmDialog, drawer } from './util.js';
 
-const ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,image/avif,video/mp4,video/webm,video/quicktime';
+const ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,image/avif,image/svg+xml,.svg,video/mp4,video/webm,video/quicktime';
 
 /**
  * Open the tray.

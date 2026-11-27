@@ -56,7 +56,7 @@ const bar = el('div.ve-admin-ui.ve-admin-bar', { role: 'toolbar', 'aria-label': 
         addBtn,
         el('button.ve-admin-btn', { type: 'button', onclick: () => openTray() }, icon('image'), el('span', {}, 'Media')),
         el('button.ve-admin-btn', { type: 'button', onclick: () => openPagePanel(pageId) }, icon('page'), el('span', {}, 'Page')),
-        el('button.ve-admin-btn', { type: 'button', title: 'Colours, dark mode, corners and animation speed for the whole site', onclick: () => openSitePanel() }, icon('site'), el('span', {}, 'Site')),
+        el('button.ve-admin-btn', { type: 'button', title: 'Whole site: colours, header and menu style, navigation, header and footer', onclick: () => openSitePanel(pageId) }, icon('site'), el('span', {}, 'Site')),
         stateEl,
     ),
     iconButton('logout', `Log out (${config.user})`, logout),
@@ -79,11 +79,13 @@ function setEditing(on) {
         document.execCommand('defaultParagraphSeparator', false, 'p');
         enhance(main);
         reveal(main);
+        enhanceChrome();
     } else {
         document.activeElement?.blur?.();
         select(null);
         closeMenu();
         teardown(main);
+        teardownChrome();
     }
 }
 
@@ -169,6 +171,87 @@ main.addEventListener('paste', e => {
     let text = e.clipboardData.getData('text/plain');
     if (f.dataset.veAdminField !== 'html') text = text.replace(/\s+/g, ' ');
     document.execCommand('insertText', false, text);
+});
+
+/* ---------- site chrome: header and footer (outside .ve-main) ---------- */
+
+// Header texts editable in place; the footer text has {year}/{site} placeholders, so it is edited in the Site panel.
+const CHROME_FIELDS = { 'header.title': ['title', 'Site title'], 'header.tagline': ['tagline', 'Tagline'] };
+const chromeHeader = () => document.querySelector('header[data-ve-component="header"]');
+
+function enhanceChrome() {
+    chromeHeader()?.querySelectorAll('[data-ve-field]').forEach(n => {
+        const f = CHROME_FIELDS[n.dataset.veField];
+        if (!f) return;
+        n.contentEditable = PLAIN ? 'plaintext-only' : 'true';
+        n.dataset.veAdminChrome = f[0];
+        n.dataset.veAdminPlaceholder = f[1];
+        n.spellcheck = true;
+    });
+}
+
+function teardownChrome() {
+    document.querySelectorAll('[data-ve-admin-chrome]').forEach(n => {
+        n.removeAttribute('contenteditable');
+        delete n.dataset.veAdminChrome;
+        delete n.dataset.veAdminPlaceholder;
+    });
+}
+
+const chromeFieldOf = t => t?.closest?.('[data-ve-admin-chrome]');
+
+document.addEventListener('focusin', e => {
+    const f = chromeFieldOf(e.target);
+    if (f) f.dataset.veAdminOrig = f.textContent.replace(/\s+/g, ' ').trim();
+});
+
+document.addEventListener('focusout', e => {
+    const f = chromeFieldOf(e.target);
+    if (!f) return;
+    const value = f.textContent.replace(/\s+/g, ' ').trim();
+    if (value === f.dataset.veAdminOrig) return;
+    f.dataset.veAdminOrig = value;
+    queue(async () => {
+        const r = await api('chrome.update', { body: { page: pageId, header: { [f.dataset.veAdminChrome]: value } } });
+        // An emptied title falls back to the site name: show what the site shows.
+        if (value === '') document.dispatchEvent(new CustomEvent('ve-admin:chrome', { detail: r.chrome }));
+    }).catch(() => {});
+});
+
+document.addEventListener('keydown', e => {
+    const f = chromeFieldOf(e.target);
+    if (!f) return;
+    if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); f.blur(); e.stopPropagation(); }
+});
+
+document.addEventListener('paste', e => {
+    const f = chromeFieldOf(e.target);
+    if (!f) return;
+    e.preventDefault();
+    document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s+/g, ' '));
+});
+
+// The title sits inside the home link: edit it instead of following the link.
+document.addEventListener('click', e => {
+    if (editing && chromeFieldOf(e.target)) e.preventDefault();
+}, true);
+
+/** Fresh header/footer HTML from the server (Site panel changes): swap it in. */
+document.addEventListener('ve-admin:chrome', e => {
+    const parts = [
+        ['header', 'header[data-ve-component="header"]', 'before'],
+        ['footer', 'footer[data-ve-component="footer"]', 'after'],
+    ];
+    for (const [key, selector, where] of parts) {
+        if (typeof e.detail?.[key] !== 'string') continue;
+        const old = document.querySelector(selector);
+        if (old?.contains(document.activeElement) && chromeFieldOf(document.activeElement)) continue; // owner is typing there
+        const next = e.detail[key].trim() ? fromHTML(e.detail[key]) : null;
+        if (old && next) old.replaceWith(next);
+        else if (old) old.remove();
+        else if (next) main[where](next);
+    }
+    if (editing) enhanceChrome();
 });
 
 /* ---------- selection ---------- */

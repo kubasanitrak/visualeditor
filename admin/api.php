@@ -18,7 +18,9 @@
  *   POST ?action=page.style            {id, classes?, bg?, color?} -> {body: {class, style}}
  *   GET  ?action=style.config          manifest groups, palette, options + current theme + installed components
  *   POST ?action=theme.update          {mode?, colors?: {token: {light?, dark?}}, options?: {var: value}} -> {css, mode}
- *   POST ?action=components.update     {family, variant?, classes?, tokens?: {var: value|null}} -> {state, css}
+ *   POST ?action=components.update     {family, variant?, classes?, tokens?: {var: value|null}, page?} -> {state, css, chrome}
+ *   GET  ?action=chrome.get            menus, social links, header and footer content + pages to link to
+ *   POST ?action=chrome.update         {nav?: {top?, footer?, social?}, header?: {...}, footer?: {text?}, page?} -> {data, chrome}
  *   GET  ?action=page.list             all pages
  *   POST ?action=page.create           {title}  -> page (slug made from the title)
  *   POST ?action=page.delete           {id}     (not home / 404)
@@ -29,6 +31,7 @@ require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/items.php';
 require __DIR__ . '/lib/media.php';
 require __DIR__ . '/lib/styles.php';
+require __DIR__ . '/lib/chrome.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -308,7 +311,14 @@ try {
             ]);
 
         case 'POST components.update':
-            ve_api_out(ve_admin_update_component($in));
+            ve_api_out(ve_admin_update_component($in) + ['chrome' => ve_admin_chrome_html((int) ($in['page'] ?? 0))]);
+
+        case 'GET chrome.get':
+            ve_api_out(['data' => ve_admin_chrome_data()]);
+
+        case 'POST chrome.update':
+            ve_admin_chrome_update($in);
+            ve_api_out(['data' => ve_admin_chrome_data(), 'chrome' => ve_admin_chrome_html((int) ($in['page'] ?? 0))]);
 
         case 'POST theme.update':
             $theme = ve_admin_update_theme($in);
@@ -318,7 +328,9 @@ try {
             ve_api_out(['pages' => ve_api_page_list()]);
 
         case 'POST page.create':
-            ve_api_out(['page' => ve_api_page_create($in)]);
+            $created = ve_api_page_create($in);
+            ve_admin_nav_new_page((int) $created['id'], !array_key_exists('in_menu', $in) || !empty($in['in_menu']));
+            ve_api_out(['page' => $created]);
 
         case 'POST page.delete':
             ve_api_page_delete($id);

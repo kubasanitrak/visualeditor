@@ -2,6 +2,7 @@
    served by the API as style.config: groups -> chips, palette -> swatches, options -> chips. */
 
 import { api, el, icon, toast, drawer } from './util.js';
+import { renderNavigationTab, renderHeaderFooterTab, showChrome } from './chrome.js';
 
 let configPromise = null;
 export function styleConfig(refresh = false) {
@@ -133,11 +134,31 @@ export async function openItemStyle(id, { run, rendered, preview }) {
 
 const darkNow = mode => mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 
-export async function openSitePanel() {
-    const d = drawer('Site style');
-    d.body.append(el('p.ve-admin-muted', {}, 'Loading…'));
+/**
+ * The Site panel: tabs for the global style (theme + component variants),
+ * the menus and the header & footer content (js/chrome.js).
+ */
+export function openSitePanel(pageId, tab = 'style') {
+    const d = drawer('Site');
+    const tabs = [['style', 'Style'], ['nav', 'Navigation'], ['chrome', 'Header & footer']];
+    const panel = el('div.ve-admin-tab-panel', { role: 'tabpanel' });
+    const bar = el('div.ve-admin-tabs', { role: 'tablist', 'aria-label': 'Site settings' });
+    const show = id => {
+        bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+        if (id === 'nav') renderNavigationTab(panel, pageId);
+        else if (id === 'chrome') renderHeaderFooterTab(panel, pageId, () => openSitePanel(pageId, 'chrome'));
+        else renderStyleTab(panel, pageId);
+    };
+    bar.append(...tabs.map(([id, label]) => el('button.ve-admin-tab', { type: 'button', role: 'tab', dataset: { tab: id }, onclick: () => show(id) }, label)));
+    d.body.append(bar, panel);
+    show(tab);
+    return d;
+}
+
+async function renderStyleTab(box, pageId) {
+    box.replaceChildren(el('p.ve-admin-muted', {}, 'Loading…'));
     let cfg;
-    try { cfg = await styleConfig(true); } catch (e) { d.body.replaceChildren(el('p.ve-admin-error', {}, e.message)); return; }
+    try { cfg = await styleConfig(true); } catch (e) { box.replaceChildren(el('p.ve-admin-error', {}, e.message)); return; }
     let theme = cfg.theme;
     const root = document.documentElement;
 
@@ -164,7 +185,7 @@ export async function openSitePanel() {
 
     const render = () => {
         const hasDark = cfg.palette.some(p => p.dark);
-        d.body.replaceChildren(
+        box.replaceChildren(
             section('Colour mode', choiceChips('Colour mode', [
                 { value: 'auto', label: 'Follow the device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
             ], theme.mode, v => save({ mode: v }))),
@@ -178,14 +199,13 @@ export async function openSitePanel() {
                     ))),
                 el('small.ve-admin-muted', {}, 'Items and pages pick from these colours, so a change here restyles the whole site.')),
             ...cfg.options.map(o => section(o.label, choiceChips(o.label, o.choices, theme.options[o.var], v => save({ options: { [o.var]: v } })))),
-            ...(cfg.components || []).map(c => componentBlock(c, cfg.palette, next => {
+            ...(cfg.components || []).map(c => componentBlock(c, cfg.palette, pageId, next => {
                 cfg.components = cfg.components.map(x => x.family === next.family ? next : x);
                 configPromise = Promise.resolve({ ...cfg, theme });
             })),
         );
     };
     render();
-    return d;
 }
 
 /* ---------- component variants (header, menu button, navigation, footer) ---------- */
@@ -195,23 +215,16 @@ export async function openSitePanel() {
  * family.json / variant.json declare: the variant (when more than one is
  * installed), option groups and tokens of that variant.
  */
-function componentBlock(comp, palette, onSaved) {
+function componentBlock(comp, palette, pageId, onSaved) {
     const box = el('div.ve-admin-component');
-    const knownClasses = [
-        ...comp.variants.map(v => v.class),
-        ...comp.groups.flatMap(g => g.classes.map(c => c.class)),
-    ].flatMap(c => c.split(/\s+/)).filter(Boolean);
 
     const save = async patch => {
         try {
-            const r = await api('components.update', { body: { family: comp.family, ...patch } });
+            const r = await api('components.update', { body: { family: comp.family, page: pageId, ...patch } });
             comp = { ...comp, state: r.state };
             document.getElementById('ve-components').textContent = r.css;
-            // Live update of the rendered component: swap only the classes the family owns.
-            document.querySelectorAll(`[data-ve-component="${comp.family}"]`).forEach(node => {
-                node.classList.remove(...knownClasses);
-                node.classList.add(...r.state.class.split(/\s+/).filter(Boolean));
-            });
+            // The server re-renders header and footer (a variant may have its own template).
+            showChrome(r.chrome);
             onSaved(comp);
             toast('Saved');
         } catch (e) { toast(e.message, 'error'); }

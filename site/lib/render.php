@@ -76,10 +76,11 @@ function ve_json(?string $json): array
 
 /* ---------- data ---------- */
 
-function ve_settings(): array
+/** All settings (key -> decoded JSON), read once per request; $refresh re-reads after a change. */
+function ve_settings(bool $refresh = false): array
 {
     static $settings = null;
-    if ($settings === null) {
+    if ($settings === null || $refresh) {
         $settings = [];
         foreach (q('SELECT `key`, `value` FROM settings')->fetchAll() as $row) {
             $settings[$row['key']] = json_decode($row['value'], true);

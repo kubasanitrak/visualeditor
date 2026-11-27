@@ -290,6 +290,17 @@ Never edit files in `site/components/` or the generated
 `_components.scss` / `components.js`; setup overwrites them. Change the
 variant in the bank instead.
 
+### Logos and SVG files
+
+The owner sets the logo in the editor (Site → Header & footer). An SVG
+logo is inlined into the page, so it takes the header's text colour and
+blend mode; draw it with `currentColor` (or a single colour) for that.
+Every SVG upload is cleaned first: scripts, event handlers, links, embedded
+images, `<style>` blocks and anything that points outside the file are
+removed. Export SVGs with **presentation attributes** (Figma's default; in
+Illustrator: *Styles: Presentation Attributes*), otherwise colours set in a
+`<style>` block are lost.
+
 ## 10. Removing the editor from a site
 
 When a project ends, delete (or rename) the `admin/` folder on the server.

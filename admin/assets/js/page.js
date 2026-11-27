@@ -133,18 +133,20 @@ export async function openPagePanel(pageId) {
     renderList();
 
     const newTitle = el('input', { type: 'text', placeholder: 'Title of the new page', maxlength: 255, 'aria-label': 'Title of the new page' });
+    const inMenu = el('input', { type: 'checkbox', checked: true });
     const newErr = el('small.ve-admin-field-error', { role: 'alert' });
     const create = async e => {
         e.preventDefault();
         newErr.textContent = '';
         if (!newTitle.value.trim()) { newTitle.focus(); return; }
         try {
-            const r = await api('page.create', { body: { title: newTitle.value } });
+            const r = await api('page.create', { body: { title: newTitle.value, in_menu: inMenu.checked } });
             location.href = r.page.url;
         } catch (err) { newErr.textContent = err.message; }
     };
     const newForm = el('form.ve-admin-new-page', { onsubmit: create },
         el('div.ve-admin-row', {}, newTitle, el('button.ve-admin-btn.ve-admin-btn-primary', { type: 'submit' }, icon('plus'), 'New page')),
+        el('label.ve-admin-check', {}, inMenu, el('span', {}, 'Show in the top menu')),
         newErr);
 
     d.body.replaceChildren(...[

@@ -452,17 +452,23 @@ components still come in Phase 3.
   *Done (Nov 27, 2026): all of the above, the logo button with its own
   template.*
 
-- [ ] Logo as SVG, inlined so it follows `currentColor` and blend
+- [x] Logo as SVG, inlined so it follows `currentColor` and blend
   modes; SVG sanitised on upload (no scripts, `on*` attributes,
   `foreignObject` or external references).
-  *Rendering done (Nov 27, 2026: an SVG logo is inlined, other images
-  use `<img>`); SVG upload and sanitising come with the editor work.*
+  *Done (Nov 27, 2026): SVG uploads go through an allowlist sanitiser
+  (`admin/lib/svg.php`; `<style>` is removed too, so export with
+  presentation attributes); `uploads/.htaccess` adds a sandbox CSP for
+  SVGs opened directly. Other image types are shown with `<img>`.*
 
-- [ ] Editor: Navigation tab in the Site panel (add, reorder, remove
+- [x] Editor: Navigation tab in the Site panel (add, reorder, remove
   links, page picker); inline editing of site title and tagline;
   "Show in menu" option when creating a page; header/footer style
   (palette colours, blend mode, variant options such as transition,
   easing, duration, collapse breakpoint).
+  *Done (Nov 27, 2026): the Site panel has tabs Style / Navigation /
+  Header & footer; every change re-renders header and footer live. The
+  footer text is edited in the panel only (its {year}/{site} placeholders
+  would be lost inline).*
 
 - [ ] Page-level option: hide header and/or footer on a page.
 

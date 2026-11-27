@@ -110,8 +110,12 @@
 /* ---------- page items in edit mode ---------- */
 .ve-admin-editing [data-ve-admin-hover] { outline: 1px dashed rgba(47, 91, 255, .8); outline-offset: 1px; }
 .ve-admin-editing [data-ve-admin-selected] { outline: 2px solid var(--ve-admin-accent); outline-offset: 1px; }
-.ve-admin-editing [data-ve-admin-field] { cursor: text; }
-.ve-admin-editing [data-ve-admin-field]:focus { outline: 2px solid rgba(47, 91, 255, .35); outline-offset: 2px; }
+.ve-admin-editing [data-ve-admin-field],
+.ve-admin-editing [data-ve-admin-chrome] { cursor: text; }
+.ve-admin-editing [data-ve-admin-field]:focus,
+.ve-admin-editing [data-ve-admin-chrome]:focus { outline: 2px solid rgba(47, 91, 255, .35); outline-offset: 2px; }
+.ve-admin-editing [data-ve-admin-chrome]:hover { outline: 1px dashed rgba(47, 91, 255, .5); outline-offset: 2px; }
+.ve-admin-editing [data-ve-admin-chrome]:empty::before,
 .ve-admin-editing [data-ve-admin-field]:empty::before {
     content: attr(data-ve-admin-placeholder);
     opacity: .45; pointer-events: none;
@@ -295,3 +299,34 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
     width: 44px; height: 28px; padding: 2px; margin: 0; border: 1px solid var(--ve-admin-line);
     border-radius: 6px; background: #fff; cursor: pointer;
 }
+
+/* ---------- Site panel: tabs, menus, header & footer ---------- */
+.ve-admin-tabs { display: flex; gap: 2px; padding: 2px; margin: -4px 0 0; background: var(--ve-admin-hover); border-radius: 8px; flex: none; }
+.ve-admin-tab {
+    flex: 1; height: 30px; padding: 0 8px; margin: 0; border: 0; border-radius: 6px;
+    background: transparent; color: var(--ve-admin-muted); font: inherit; cursor: pointer; white-space: nowrap;
+}
+.ve-admin-tab[aria-selected="true"] { background: #fff; color: var(--ve-admin-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.ve-admin-tab-panel { display: flex; flex-direction: column; gap: 16px; }
+
+.ve-admin-link-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ve-admin-link-row {
+    display: flex; gap: 4px; align-items: flex-start; padding: 6px;
+    border: 1px solid var(--ve-admin-line); border-radius: 8px; background: #fff;
+}
+.ve-admin-link-row[data-incomplete] { border-color: var(--ve-admin-danger); }
+.ve-admin-link-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ve-admin-link-fields > :first-child { grid-column: 1 / -1; }
+.ve-admin-link-actions { display: flex; flex: none; }
+.ve-admin-link-actions .ve-admin-icon-btn { width: 26px; height: 26px; }
+.ve-admin-link-actions .ve-admin-icon-btn:disabled { opacity: .3; cursor: default; }
+.ve-admin-flip svg, .ve-admin-flip img, .ve-admin-flip > * { transform: scaleY(-1); }
+.ve-admin-select, .ve-admin-link-fields input {
+    width: 100%; min-width: 0; height: 30px; padding: 0 8px; margin: 0;
+    border: 1px solid var(--ve-admin-line); border-radius: 6px; background: #fff; color: var(--ve-admin-ink); font: inherit;
+}
+.ve-admin-link-fields input:focus, .ve-admin-select:focus { outline: 2px solid var(--ve-admin-accent); outline-offset: -1px; border-color: transparent; }
+.ve-admin-check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.ve-admin-row-2 { align-items: flex-start; }
+.ve-admin-row-2 > * { flex: 1; min-width: 0; }
+.ve-admin-logo-pick img { object-fit: contain; padding: 8px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; }

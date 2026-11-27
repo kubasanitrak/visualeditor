@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/svg.php';
 /** Media library: upload (images + videos), thumbnails, listing, delete. */
 
 const VE_ADMIN_MIME = [
@@ -10,6 +11,7 @@ const VE_ADMIN_MIME = [
     'video/mp4'       => ['mp4', 'video'],
     'video/webm'      => ['webm', 'video'],
     'video/quicktime' => ['mov', 'video'],
+    'image/svg+xml'   => ['svg', 'image'], // sanitised on upload (admin/lib/svg.php)
 ];
 const VE_ADMIN_THUMB = 480;
 
@@ -106,8 +108,11 @@ function ve_admin_store_upload(array $file): array
     }
 
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) ?: '';
+    if (ve_admin_is_svg($file['tmp_name'], $name, $mime)) {
+        $mime = 'image/svg+xml';
+    }
     if (!isset(VE_ADMIN_MIME[$mime])) {
-        ve_admin_fail("$name: this file type is not supported. Use JPG, PNG, GIF, WebP, AVIF, MP4, WebM or MOV.");
+        ve_admin_fail("$name: this file type is not supported. Use JPG, PNG, GIF, WebP, AVIF, SVG, MP4, WebM or MOV.");
     }
     [$ext, $kind] = VE_ADMIN_MIME[$mime];
 
@@ -127,7 +132,14 @@ function ve_admin_store_upload(array $file): array
 
     $width = $height = null;
     $thumb = null;
-    if ($kind === 'image') {
+    if ($mime === 'image/svg+xml') {
+        try {
+            [$width, $height] = ve_admin_sanitize_svg($path, $name);
+        } catch (Throwable $ex) {
+            @unlink($path);
+            throw $ex;
+        }
+    } elseif ($kind === 'image') {
         $size = @getimagesize($path);
         if (!$size) {
             @unlink($path);

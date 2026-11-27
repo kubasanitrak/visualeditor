@@ -3,3 +3,10 @@
     Require all denied
 </FilesMatch>
 Options -Indexes -ExecCGI
+
+# SVGs are sanitised on upload; opened directly they still run nothing.
+<IfModule mod_headers.c>
+    <FilesMatch "\.svg$">
+        Header set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    </FilesMatch>
+</IfModule>
