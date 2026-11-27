@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/components.php';
+require_once __DIR__ . '/chrome.php';
 
 const VE_CONTAINER_TYPES = ['section', 'row', 'col'];
 

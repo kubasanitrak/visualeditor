@@ -1,0 +1,22 @@
+{
+	"id": "menu-button/logo",
+	"family": "menu-button",
+	"label": "Logo",
+	"description": "The site logo is the menu button; it turns while the menu is open. Shows the word Menu when the site has no logo.",
+	"version": "1.0.0",
+	"class": "hamburger--logo",
+	"scss": "_logo.scss",
+	"template": "menu-button.php",
+	"needs": [],
+	"tokens": [
+		{
+			"var": "ham-logo-turn", "label": "Logo turn when open", "type": "choice", "default": "90deg",
+			"choices": [
+				{ "value": "0deg", "label": "None" },
+				{ "value": "45deg", "label": "Eighth" },
+				{ "value": "90deg", "label": "Quarter" },
+				{ "value": "180deg", "label": "Half" }
+			]
+		}
+	]
+}

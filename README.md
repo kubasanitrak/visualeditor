@@ -17,7 +17,10 @@ config/
 site/                  site runtime, works without /admin
   lib/db.php           PDO helper: db(), q()
   lib/render.php       loads pages + items, renders templates
-  templates/           layout.php + one template per item type
+  lib/components.php   installed component variants + the owner's choices
+  lib/chrome.php       header, menus, footer and social links
+  templates/           layout.php, header/nav/menu-button/footer.php + one template per item type
+  icons/social/        social network icons for the footer
   scss/                SCSS source: _tokens (CSS variables), _base, _components, _library (style classes)
   css/site.css         compiled stylesheet (Dart Sass, committed; see docs/howto.md section 9)
   styles.manifest.json registry of style classes (the editor builds pickers from it)

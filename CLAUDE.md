@@ -24,7 +24,8 @@ An edit-what-you-see content editor add-on for simple portfolio websites. **Read
 ```
 index.php            front controller (slug -> page), optional admin hook
 site/lib/            db.php, render.php (site runtime, no admin knowledge)
-site/templates/      layout.php + items/<type>.php (section, row, col, heading, text, image, video)
+site/templates/      layout.php, header/nav/menu-button/footer.php (family defaults; a variant's own <family>.php wins) + items/<type>.php (section, row, col, heading, text, image, video)
+site/icons/social/   one SVG per social network the footer knows
 site/scss/           main.scss + _tokens, _base, _components (generated), _library (style classes)
 site/css/site.css    compiled from site/scss (Dart Sass, committed; never edit by hand)
 site/components.json component presets the editor can add (item trees)
@@ -43,7 +44,7 @@ Rendered items carry `data-ve-id` and `data-ve-type`; the editor should find ite
 
 Tables: `pages`, `items` (tree via `parent_id` + `sort`; `content`/`settings` are JSON in LONGTEXT; `classes` = space-separated manifest classes), `components`, `media`, `settings` (key -> JSON), `users`, `redirects` (old slug -> page, 301 after a slug change), `schema_migrations`.
 
-Component variants: `site/lib/components.php` reads what setup installed (`site/project.json` + copied `family.json`/`variant.json`) and the owner's choices in `settings.components` (`{family: {variant, classes, tokens}}`); `ve_component_state()` gives the cleaned state (defaults filled in), `ve_components_css()` the token `:root` block (`<style id="ve-components">`). The editor's Site panel builds its component pickers from `style.config.components`; saves go to `components.update` (checked in `admin/lib/styles.php`). Rendered components carry `data-ve-component="<family>"`.
+Component variants: `site/lib/components.php` reads what setup installed (`site/project.json` + copied `family.json`/`variant.json`) and the owner's choices in `settings.components` (`{family: {variant, classes, tokens}}`); `ve_component_state()` gives the cleaned state (defaults filled in), `ve_components_css()` the token `:root` block (`<style id="ve-components">`). The editor's Site panel builds its component pickers from `style.config.components`; saves go to `components.update` (checked in `admin/lib/styles.php`). Rendered components carry `data-ve-component="<family>"`. Header, menus and footer content: `site/lib/chrome.php`, settings `nav` (`top`/`footer` links by page id, url or anchor; `social`), `header`, `footer`; editable text carries `data-ve-field` (`header.title`, `header.tagline`, `footer.text`).
 
 - Schema changes = a new `admin/migrations/NNN_name.sql`; never edit an applied migration. Run the installer to apply. **Add a row to the migration log in `docs/howto.md`** (what it does, what happens without it), and keep site code working if the table is missing.
 - In SQL seeds, avoid double quotes inside JSON string values (an escaped `\"` in a SQL literal breaks the JSON). Use unquoted HTML attributes or JSON-encode in PHP instead.

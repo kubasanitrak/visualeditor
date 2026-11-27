@@ -1,0 +1,30 @@
+// menu-button/logo: the logo is the button (template menu-button.php puts it
+// in .hamburger__logo). Without a logo the template shows the label text.
+@use 'core/tools/mixins' as *;
+@use '../base';
+
+.hamburger--logo {
+	.hamburger__icon {
+		display: none;
+	}
+
+	.hamburger__logo {
+		display: block;
+		transition: transform var(--_dur) var(--_ease);
+
+		svg,
+		img {
+			display: block;
+			block-size: var(--ham-logo-h, var(--logo-h, 2rem));
+			inline-size: auto;
+		}
+	}
+
+	.hamburger__logo + .hamburger__label {
+		@include visually-hidden;
+	}
+}
+
+.nav-switch:checked + .hamburger--logo .hamburger__logo {
+	transform: rotate(var(--ham-logo-turn, 90deg));
+}

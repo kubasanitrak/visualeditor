@@ -27,9 +27,11 @@ $bodyAttr = ve_page_body($page);
     <style id="ve-components"><?= ve_components_css($settings['components'] ?? []) ?></style>
 </head>
 <body class="<?= e($bodyAttr['class']) ?>"<?= $bodyAttr['style'] !== '' ? ' style="' . e($bodyAttr['style']) . '"' : '' ?> data-ve-page="<?= (int) $page['id'] ?>">
+<?= ve_render_header($page) ?>
 <main class="ve-main">
 <?= $body ?>
 </main>
+<?= ve_render_footer($page) ?>
 <script type="module" src="<?= e(ve_url('site/js/site.js')) ?>?v=<?= @filemtime(__DIR__ . '/../js/site.js') ?: 0 ?>"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
     "note": "Component variants chosen for this project. Written by admin/tools/setup.php; re-run it to change or update them.",
-    "bank_commit": "1a1ffa20212bbd47acca46929266d6945156b885",
-    "installed_at": "2026-11-27T20:16:27+00:00",
+    "bank_commit": "51713c4f2b090d916685d6568f89603d39f4ec2c",
+    "installed_at": "2026-11-27T20:39:18+00:00",
     "needs": [],
     "families": {
         "footer": [
@@ -15,7 +15,8 @@
         "menu-button": [
             "menu-button/x",
             "menu-button/dots",
-            "menu-button/text"
+            "menu-button/text",
+            "menu-button/logo"
         ],
         "nav": [
             "nav/inline",
@@ -57,6 +58,11 @@
             "version": "1.0.0",
             "class": "hamburger--text",
             "label": "Text label"
+        },
+        "menu-button/logo": {
+            "version": "1.0.0",
+            "class": "hamburger--logo",
+            "label": "Logo"
         },
         "nav/inline": {
             "version": "1.0.0",

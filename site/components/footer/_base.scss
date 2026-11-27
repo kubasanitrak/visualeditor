@@ -3,9 +3,13 @@
 // Markup (slots filled by the renderer; empty slots are left out):
 //   <footer class="footer footer--default">
 //     <nav class="footer__nav" aria-label="Footer"><ul class="footer__list">...</ul></nav>
-//     <ul class="footer__social">...</ul>
+//     <ul class="footer__social">
+//       <li><a href="..."><svg aria-hidden="true">...</svg><span class="footer__social-label">Instagram</span></a></li>
+//     </ul>
 //     <div class="footer__text">...</div>
 //   </footer>
+@use 'core/tools/mixins' as *;
+
 .footer {
 	--_bg: var(--footer-bg, transparent);
 	--_color: var(--footer-color, var(--color-text, currentColor));
@@ -31,4 +35,23 @@
 .footer__text {
 	font-size: var(--fs-small, .875em);
 	opacity: .75;
+}
+
+.footer__social a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: var(--touch-S, 2.75rem);
+	min-block-size: var(--touch-S, 2.75rem);
+}
+
+.footer__social svg {
+	display: block;
+	inline-size: var(--social-size, 1.25rem);
+	block-size: var(--social-size, 1.25rem);
+}
+
+// Icon only on screen; the network name stays the link's accessible name.
+.footer__social-label {
+	@include visually-hidden;
 }

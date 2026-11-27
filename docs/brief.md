@@ -385,20 +385,26 @@ components still come in Phase 3.
 
 **Header, footer & navigation**
 
-- [ ] Data in `settings` (no new table): `nav` with three menus (`top`,
+- [x] Data in `settings` (no new table): `nav` with three menus (`top`,
   `footer`, `social`), plus `header` and `footer` (logo, site title,
   tagline, footer text, chosen variant + options). Menu links point to
   a page **by id** (slug changes never break a menu), an external URL
   or an anchor. Social links = network + URL, icons from a small SVG
   set in `site/icons/social/`.
+  *Done (Nov 27, 2026): format in `site/lib/chrome.php`; until a menu is
+  saved the top menu lists the published pages. Editing them is the
+  Editor item below.*
 
-- [ ] Family default templates `site/templates/header.php` and
+- [x] Family default templates `site/templates/header.php` and
   `footer.php`, included by `layout.php`, with slots (logo, title,
   tagline, menu, menu button); fall back to the site name when
   settings are missing, so the site works without `admin/` or the
   migration.
+  *Done (Nov 27, 2026): plus `nav.php` and `menu-button.php`; a variant's
+  own `<family>.php` replaces the default. A family that is not
+  installed is not rendered.*
 
-- [ ] Mobile menu with the **checkbox hack** (opens without JS), using
+- [x] Mobile menu with the **checkbox hack** (opens without JS), using
   the markup of the existing starter kit
   (`visualeditor_lib`, `index.html` + `5-components/_03.*`):
 
@@ -435,17 +441,22 @@ components still come in Phase 3.
     class per option (never, tablet, mobile).
   - Small JS layer on top: Escape closes, a link click closes, focus
     returns to the button. Without JS the menu still works.
+  *Done (Nov 27, 2026), in the bank's `nav` and `menu-button` families.*
 
-- [ ] First variants:
+- [x] First variants:
   - header: static, sticky, fixed with slide out/in on scroll
   - menu button: hamburger to X (`_03.02-hamburgerX`), dots
     (`_03.02-hamburgerDOTS`), logo, text label
   - navigation: inline with collapse breakpoint, foldable (mobile
     style) on all screens
+  *Done (Nov 27, 2026): all of the above, the logo button with its own
+  template.*
 
 - [ ] Logo as SVG, inlined so it follows `currentColor` and blend
   modes; SVG sanitised on upload (no scripts, `on*` attributes,
   `foreignObject` or external references).
+  *Rendering done (Nov 27, 2026: an SVG logo is inlined, other images
+  use `<img>`); SVG upload and sanitising come with the editor work.*
 
 - [ ] Editor: Navigation tab in the Site panel (add, reorder, remove
   links, page picker); inline editing of site title and tagline;
