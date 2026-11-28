@@ -14,7 +14,8 @@ function ve_admin_manifest(): array
             ve_admin_fail('site/styles.manifest.json is missing or not valid JSON.', 500);
         }
         $manifest += ['groups' => [], 'theme' => []];
-        $manifest['theme'] += ['palette' => [], 'options' => []];
+        $manifest['theme'] += ['palette' => [], 'options' => [], 'type' => []];
+        $manifest['theme']['type'] += ['styles' => [], 'fonts' => [], 'props' => []];
     }
     return $manifest;
 }
@@ -130,13 +131,16 @@ function ve_admin_theme(): array
     $theme['mode'] = ve_theme_mode($theme);
     $theme['vars'] = is_array($theme['vars'] ?? null) ? $theme['vars'] : [];
     $theme['dark'] = is_array($theme['dark'] ?? null) ? $theme['dark'] : [];
+    $theme['fonts'] = is_array($theme['fonts'] ?? null) ? $theme['fonts'] : [];
+    $theme['type'] = is_array($theme['type'] ?? null) ? $theme['type'] : [];
     return $theme;
 }
 
 /** Current value of every palette colour and option, defaults filled in from the manifest. */
 function ve_admin_theme_values(array $theme): array
 {
-    $out = ['mode' => $theme['mode'], 'colors' => [], 'options' => []];
+    // fonts / type hold only what is set; the editor reads defaults from the page's CSS.
+    $out = ['mode' => $theme['mode'], 'colors' => [], 'options' => [], 'fonts' => (object) $theme['fonts'], 'type' => (object) $theme['type']];
     foreach (ve_admin_palette() as $p) {
         $var = 'color-' . $p['token'];
         $out['colors'][$p['token']] = [
@@ -190,10 +194,57 @@ function ve_admin_update_theme(array $in): array
         $theme['vars'][$var] = $value;
     }
 
+    if (isset($in['fonts']) || isset($in['type'])) ve_admin_update_type($theme, $in);
+
     q("INSERT INTO settings (`key`, `value`) VALUES ('theme', ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)", [
         json_encode($theme, JSON_UNESCAPED_SLASHES),
     ]);
     return $theme;
+}
+
+/** Font ids the owner may pick: the manifest's system stacks (uploaded fonts join in a later step). */
+function ve_admin_font_ids(): array
+{
+    return array_column(ve_admin_manifest()['theme']['type']['fonts'], 'id');
+}
+
+/**
+ * Typography from the editor: {fonts?: {body|display: id|null},
+ * type?: {style: {prop: value|null} | null}}. null resets to the default.
+ * The editor offers only the manifest choices, so only those are accepted
+ * here; the token import (Phase 2c) checks with ve_type_value() instead.
+ */
+function ve_admin_update_type(array &$theme, array $in): void
+{
+    $type = ve_admin_manifest()['theme']['type'];
+    $fonts = ve_admin_font_ids();
+
+    foreach ((array) ($in['fonts'] ?? []) as $role => $font) {
+        if (!in_array($role, ['body', 'display'], true)) ve_admin_fail('Unknown font role.');
+        if ($font === null) { unset($theme['fonts'][$role]); continue; }
+        if (!in_array($font, $fonts, true)) ve_admin_fail('Pick one of the fonts.');
+        $theme['fonts'][$role] = $font;
+    }
+
+    $styles = array_column($type['styles'], 'label', 'id');
+    $palette = array_column(ve_admin_palette(), 'token');
+    foreach ((array) ($in['type'] ?? []) as $style => $props) {
+        if (!isset($styles[$style])) ve_admin_fail('Unknown text style.');
+        if ($props === null) { unset($theme['type'][$style]); continue; }
+        if (!is_array($props)) ve_admin_fail('Bad text style.');
+        foreach ($props as $prop => $value) {
+            if (!in_array($prop, VE_TYPE_PROPS, true)) ve_admin_fail('Unknown text style setting.');
+            if ($value === null) { unset($theme['type'][$style][$prop]); continue; }
+            $ok = match ($prop) {
+                'family' => in_array($value, ['body', 'display', ...$fonts], true),
+                'color'  => in_array($value, $palette, true),
+                default  => in_array($value, array_column($type['props'][$prop]['choices'] ?? [], 'value'), true),
+            };
+            if (!$ok) ve_admin_fail("Pick one of the choices for “{$styles[$style]}”.");
+            $theme['type'][$style][$prop] = (string) $value;
+        }
+        if (empty($theme['type'][$style])) unset($theme['type'][$style]);
+    }
 }
 
 /* ---------- component variants (Phase 2b) ---------- */

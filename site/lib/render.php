@@ -180,7 +180,10 @@ function ve_render_item(array $item): string
         $style[] = '--item-bg:' . ve_color($s['bg']);
         $classes .= ' has-bg';
     }
-    if (!empty($s['color']))  $style[] = '--item-color:' . ve_color($s['color']);
+    if (!empty($s['color'])) {
+        $style[] = '--item-color:' . ve_color($s['color']);
+        $classes .= ' has-color';
+    }
     if (!empty($s['width']))  $style[] = '--item-width:' . preg_replace('/[^a-z0-9.%]/', '', $s['width']);
 
     return ve_template('items/' . $type, [
@@ -226,14 +229,73 @@ function ve_theme_css(array $theme): string
         return implode(';', $out);
     };
     $css = '';
-    if ($light = $block($theme['vars'] ?? [])) {
-        $css .= ':root{' . $light . '}';
+    $light = $block($theme['vars'] ?? []);
+    $type = ve_type_css($theme);
+    if ($light !== '' || $type !== '') {
+        $css .= ':root{' . implode(';', array_filter([$light, $type])) . '}';
     }
     if ($dark = $block($theme['dark'] ?? [])) {
         $css .= ':root[data-theme="dark"]{' . $dark . '}'
               . '@media (prefers-color-scheme: dark){:root[data-theme="auto"]{' . $dark . '}}';
     }
     return $css;
+}
+
+/** Text style properties (settings.theme.type): style => prop => value. */
+const VE_TYPE_PROPS = ['family', 'size', 'weight', 'line', 'tracking', 'color'];
+
+/**
+ * A text style or font role value as safe CSS, or null when it is not valid
+ * for that property. Used when rendering, by the editor's checks and by the
+ * token import, so every path accepts the same values.
+ *   family   font id: body | display (roles), sans | serif | mono, an uploaded font
+ *   color    palette token
+ *   size     length or clamp()/min()/max()/calc() of lengths
+ *   weight   100–900
+ *   line     number or length
+ *   tracking normal or a length
+ */
+function ve_type_value(string $prop, $value): ?string
+{
+    if (!is_string($value) && !is_int($value) && !is_float($value)) return null;
+    $v = trim((string) $value);
+    $len = '-?(?:\\d+|\\d*\\.\\d+)(?:px|rem|em|vw|vh|vmin|vmax|ch|%)';
+    switch ($prop) {
+        case 'family':
+            return preg_match('/^[a-z][a-z0-9-]*$/', $v) ? 'var(--font-' . $v . ')' : null;
+        case 'color':
+            return preg_match('/^[a-z][a-z0-9-]*$/', $v) ? ve_color($v) : null;
+        case 'size':
+            if (preg_match("/^$len$/", $v)) return $v;
+            return strlen($v) <= 120 && preg_match('/^(clamp|min|max|calc)\\([0-9a-z.,%+*\\/ ()-]+\\)$/i', $v) ? $v : null;
+        case 'weight':
+            return preg_match('/^[1-9]00$/', $v) ? $v : null;
+        case 'line':
+            return $v === 'normal' || preg_match('/^(?:\\d+|\\d*\\.\\d+)$/', $v) || preg_match("/^$len$/", $v) ? $v : null;
+        case 'tracking':
+            return $v === 'normal' || $v === '0' || preg_match("/^$len$/", $v) ? $v : null;
+    }
+    return null;
+}
+
+/** Font roles and text styles of a theme as custom properties (no braces). */
+function ve_type_css(array $theme): string
+{
+    $out = [];
+    foreach (['body', 'display'] as $role) {
+        $font = $theme['fonts'][$role] ?? null;
+        // A role never points at itself (or body at display: display defaults to body).
+        if (!is_string($font) || $font === $role || ($role === 'body' && $font === 'display')) continue;
+        if ($css = ve_type_value('family', $font)) $out[] = "--font-$role:$css";
+    }
+    foreach ((array) ($theme['type'] ?? []) as $style => $props) {
+        if (!is_string($style) || !preg_match('/^[a-z][a-z0-9-]*$/', $style) || !is_array($props)) continue;
+        foreach (VE_TYPE_PROPS as $prop) {
+            if (!isset($props[$prop])) continue;
+            if (($css = ve_type_value($prop, $props[$prop])) !== null) $out[] = "--type-$style-$prop:$css";
+        }
+    }
+    return implode(';', $out);
 }
 
 function ve_theme_mode(array $theme): string

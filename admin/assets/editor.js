@@ -56,7 +56,7 @@ const bar = el('div.ve-admin-ui.ve-admin-bar', { role: 'toolbar', 'aria-label': 
         addBtn,
         el('button.ve-admin-btn', { type: 'button', onclick: () => openTray() }, icon('image'), el('span', {}, 'Media')),
         el('button.ve-admin-btn', { type: 'button', onclick: () => openPagePanel(pageId) }, icon('page'), el('span', {}, 'Page')),
-        el('button.ve-admin-btn', { type: 'button', title: 'Whole site: colours, header and menu style, navigation, header and footer', onclick: () => openSitePanel(pageId) }, icon('site'), el('span', {}, 'Site')),
+        el('button.ve-admin-btn', { type: 'button', title: 'Whole site: colours, typography, header and menu style, navigation, header and footer', onclick: () => openSitePanel(pageId) }, icon('site'), el('span', {}, 'Site')),
         stateEl,
     ),
     iconButton('logout', `Log out (${config.user})`, logout),

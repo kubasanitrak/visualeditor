@@ -492,32 +492,49 @@ change is a CSS custom property that the SCSS reads with `var(--…)`.
 Values that cannot be custom properties (media/container query
 breakpoints) go into `site/scss/_settings.scss` and need a recompile.
 
-- [ ] Extend the theme model: typography for headlines (h1–h6) and
-  paragraphs (font family, size, weight, line height, letter spacing,
-  colour token), rendered as CSS variables by `ve_theme_css()` and
-  used in the SCSS library.
+*Decisions (Nov 28, 2026): the importer reads W3C Design Tokens (DTCG)
+JSON, so it is not tied to one Figma plugin. The owner edits typography
+with preset choices and a font picker; exact values come from the import
+and show as "Custom". Buttons get a new Button item. Fonts are self-hosted
+woff2 uploads only (no external font services).*
 
-- [ ] Button tokens: border, radius, background, text and focus colour,
-  hover state. Other form elements (inputs, radios, checkboxes) wait
-  until a form item type exists.
+Order: typography, fonts, Button item, component tokens, importer, Figma
+convention.
 
-- [ ] Component tokens for the variant library (e.g. header height,
-  menu panel background, transition duration and easing), declared in
-  `variant.json` so imports and the editor know them.
+- [x] Typography: text styles Display, H1–H6, Lead, Body, Small, each with
+  font, size, weight, line height, letter spacing and colour token, as
+  CSS variables (`--type-<style>-<prop>`, defaults in `_tokens.scss`).
+  Stored in `settings.theme.type` (+ `theme.fonts` for the body and
+  headings font), rendered by `ve_theme_css()`; headings, `body` and the
+  `.type-*` classes read them. Site panel tab Typography with choices
+  from the manifest (`theme.type`). *Done (Nov 28, 2026): `_type.scss`
+  map; the default look is unchanged; an item's own font colour
+  (`has-color`) beats its text style; the item "Text style" picker
+  gained H4–H6 and Body.*
 
-- [ ] Fonts: self-hosted woff2 upload generating `@font-face`
-  (preferred, GDPR-friendly), or a Google Fonts URL.
+- [ ] Fonts: woff2 upload in the Site panel (family name, weight, style
+  per file) generating `@font-face`; uploaded families join the font
+  picker. Self-hosted only.
 
-- [ ] Token import: Figma variables exported to JSON with an
-  export-variables plugin; a PHP importer maps the JSON to
-  `settings.theme` (runtime tokens) and `_settings.scss` (compile-time
-  values). First as a command
-  (`php admin/tools/import-tokens.php tokens.json`), later as an admin
-  upload that previews the changes before applying.
+- [ ] Button item: label + link (page, URL or anchor), primary/secondary
+  style, styled by button tokens (border, radius, background, text,
+  focus colour, hover state). Other form elements (inputs, radios,
+  checkboxes) wait until a form item type exists.
+
+- [ ] Component tokens for the variant library (e.g. header height, menu
+  panel background, transition duration and easing), declared in
+  `variant.json` with free-value types (length, duration, easing) so
+  imports can set them; the editor shows only the ones with choices.
+
+- [ ] Token import: a DTCG JSON export from Figma variables; a PHP
+  importer maps it to `settings.theme` (runtime tokens), component
+  tokens and `_settings.scss` (compile-time values). First as a command
+  (`php admin/tools/import-tokens.php tokens.json`) that lists the
+  changes before applying them, later as an admin upload with a preview.
 
 - [ ] Starter Figma file convention: variable collections named like
-  the tokens (`color/*`, `type/h1/*`, `button/*`, `header/*`), so the
-  import maps 1:1. Document it in `docs/howto.md`.
+  the tokens (`color/*`, `type/h1/*`, `button/*`, `header/*`), light and
+  dark as modes, so the import maps 1:1. Document it in `docs/howto.md`.
 
 **Gate:** importing a designer's Figma variables export restyles
 colours, typography, buttons and the installed header/navigation

@@ -3,6 +3,7 @@
 
 import { api, el, icon, toast, drawer } from './util.js';
 import { renderNavigationTab, renderHeaderFooterTab, showChrome } from './chrome.js';
+import { renderTypeTab } from './type.js';
 
 let configPromise = null;
 export function styleConfig(refresh = false) {
@@ -136,16 +137,17 @@ const darkNow = mode => mode === 'dark' || (mode === 'auto' && matchMedia('(pref
 
 /**
  * The Site panel: tabs for the global style (theme + component variants),
- * the menus and the header & footer content (js/chrome.js).
+ * typography (js/type.js), the menus and the header & footer content (js/chrome.js).
  */
 export function openSitePanel(pageId, tab = 'style') {
     const d = drawer('Site');
-    const tabs = [['style', 'Style'], ['nav', 'Navigation'], ['chrome', 'Header & footer']];
+    const tabs = [['style', 'Style'], ['type', 'Typography'], ['nav', 'Navigation'], ['chrome', 'Header & footer']];
     const panel = el('div.ve-admin-tab-panel', { role: 'tabpanel' });
     const bar = el('div.ve-admin-tabs', { role: 'tablist', 'aria-label': 'Site settings' });
     const show = id => {
         bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
-        if (id === 'nav') renderNavigationTab(panel, pageId);
+        if (id === 'type') renderTypeTab(panel);
+        else if (id === 'nav') renderNavigationTab(panel, pageId);
         else if (id === 'chrome') renderHeaderFooterTab(panel, pageId, () => openSitePanel(pageId, 'chrome'));
         else renderStyleTab(panel, pageId);
     };

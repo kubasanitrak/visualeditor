@@ -8,7 +8,8 @@ An edit-what-you-see content editor add-on for simple portfolio websites. **Read
 - **Phase 1 (Content editing MVP): done.** Login at `/admin/` (email + password, session cookie `ve_admin`), `admin/bootstrap.php` injects the editor only for a logged-in owner, `admin/api.php` JSON API (CSRF header `X-VE-CSRF`), editor in `admin/assets/` (ES modules, no build). Component presets live in `site/components.json`.
 - **Phase 2 (Styling from predefined classes): done** (gate passed Nov 24, 2026). Item Style panel, page style in the Page panel, Site panel for the global theme; all pickers come from `site/styles.manifest.json` (`groups` with `applies`, plus `theme.palette` and `theme.options`). Colours are stored as palette tokens (`"bg": "accent"` -> `var(--color-accent)`); the theme lives in `settings.theme` as `{mode, vars, dark}` and is rendered by `ve_theme_css()`. Server-side checks in `admin/lib/styles.php`.
 - **Phase 2b (Component variant library + header, footer & navigation): done** (gate passed Nov 28, 2026). Bank of `<family>/<variant>/` folders picked per project by `admin/tools/setup.php`, compiled with Dart Sass; header, nav, menu-button and footer families.
-- **Next: Phase 2c** (typography, button and component tokens, fonts, Figma variables JSON import), then Phase 3 (layout & components). Details in `docs/brief.md` ("Component variant library" and the phase plan).
+- **Phase 2c in progress** (Design tokens & Figma import; decisions and order in the brief). Typography done: text styles Display, H1–H6, Lead, Body, Small as `--type-<style>-<prop>` (defaults in `site/scss/_type.scss`), owner choices in `settings.theme.type` + `theme.fonts` (body/display font roles), choices in the manifest `theme.type`, rendered by `ve_type_css()`; `ve_type_value()` is the one value check (editor, import). Site panel tab Typography: `admin/assets/js/type.js`. An item's own font colour adds `has-color`, which beats its text style.
+- **Next in 2c:** fonts (woff2 upload), Button item, component tokens, then the importer (DTCG JSON) and the Figma convention; then Phase 3 (layout & components). Details in `docs/brief.md` ("Component variant library" and the phase plan).
 
 ## Hard constraints
 
@@ -27,7 +28,7 @@ index.php            front controller (slug -> page), optional admin hook
 site/lib/            db.php, render.php (site runtime, no admin knowledge)
 site/templates/      layout.php, header/nav/menu-button/footer.php (family defaults; a variant's own <family>.php wins) + items/<type>.php (section, row, col, heading, text, image, video)
 site/icons/social/   one SVG per social network the footer knows
-site/scss/           main.scss + _tokens, _base, _components (generated), _library (style classes)
+site/scss/           main.scss + _type (text styles map), _tokens, _base, _components (generated), _library (style classes)
 site/css/site.css    compiled from site/scss (Dart Sass, committed; never edit by hand)
 site/components.json component presets the editor can add (item trees)
 site/js/site.js      ES module: scroll-triggered animations, imports components.js

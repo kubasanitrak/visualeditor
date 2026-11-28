@@ -4,6 +4,8 @@
    so the owner (and later a Figma import) changes them without a recompile.
    ========================================================================== */
 
+@use 'type';
+
 :root {
     /* colour */
     --color-bg: #f6f5f2;
@@ -30,8 +32,12 @@
     --gap: clamp(12px, 2vw, 24px);
     --section-space: clamp(48px, 8vw, 128px);
 
-    /* type */
-    --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* type: system font stacks, the two font roles (Site panel > Typography
+       picks a stack or an uploaded font for each), then the size scale */
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-body: var(--font-sans);
     --font-display: var(--font-body);
     --fs-small: .875rem;
     --fs-body: 1rem;
@@ -40,6 +46,11 @@
     --fs-h2: clamp(1.6rem, 3vw, 2.4rem);
     --fs-h1: clamp(2.2rem, 5vw, 4rem);
     --fs-display: clamp(3rem, 9vw, 8rem);
+
+    /* text styles: --type-<style>-<family|size|weight|line|tracking|color> (_type.scss) */
+    @each $name, $s in type.$styles {
+        @include type.defaults($name, $s);
+    }
 }
 
 /* dark mode: explicit, or follow the system when mode is "auto" */

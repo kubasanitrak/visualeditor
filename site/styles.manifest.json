@@ -99,7 +99,11 @@
         { "class": "type-h1", "label": "Heading 1" },
         { "class": "type-h2", "label": "Heading 2" },
         { "class": "type-h3", "label": "Heading 3" },
+        { "class": "type-h4", "label": "Heading 4" },
+        { "class": "type-h5", "label": "Heading 5" },
+        { "class": "type-h6", "label": "Heading 6" },
         { "class": "type-lead", "label": "Lead" },
+        { "class": "type-body", "label": "Body text" },
         { "class": "type-small", "label": "Small" }
       ]
     },
@@ -215,6 +219,80 @@
           { "value": "12px", "label": "Medium" }
         ]
       }
-    ]
+    ],
+    "type": {
+      "note": "Text styles (Phase 2c). The owner picks from these choices in Site > Typography; a token import may set other valid values, shown as Custom. Defaults: site/scss/_type.scss. fonts = system stacks (--font-<id>); uploaded fonts join the list.",
+      "styles": [
+        { "id": "display", "label": "Display" },
+        { "id": "h1", "label": "Heading 1" },
+        { "id": "h2", "label": "Heading 2" },
+        { "id": "h3", "label": "Heading 3" },
+        { "id": "h4", "label": "Heading 4" },
+        { "id": "h5", "label": "Heading 5" },
+        { "id": "h6", "label": "Heading 6" },
+        { "id": "lead", "label": "Lead" },
+        { "id": "body", "label": "Body text" },
+        { "id": "small", "label": "Small" }
+      ],
+      "fonts": [
+        { "id": "sans", "label": "Sans-serif (system)" },
+        { "id": "serif", "label": "Serif (system)" },
+        { "id": "mono", "label": "Monospace (system)" }
+      ],
+      "props": {
+        "size": {
+          "label": "Size",
+          "choices": [
+            { "value": ".75rem", "label": "12 px" },
+            { "value": ".875rem", "label": "14 px" },
+            { "value": "1rem", "label": "16 px" },
+            { "value": "1.125rem", "label": "18 px" },
+            { "value": "1.25rem", "label": "20 px" },
+            { "value": "1.5rem", "label": "24 px" },
+            { "value": "clamp(1.15rem, 1.6vw, 1.4rem)", "label": "18–22 px, fluid" },
+            { "value": "clamp(1.25rem, 2vw, 1.6rem)", "label": "20–26 px, fluid" },
+            { "value": "clamp(1.6rem, 3vw, 2.4rem)", "label": "26–38 px, fluid" },
+            { "value": "clamp(2.2rem, 5vw, 4rem)", "label": "35–64 px, fluid" },
+            { "value": "clamp(3rem, 9vw, 8rem)", "label": "48–128 px, fluid" }
+          ]
+        },
+        "weight": {
+          "label": "Weight",
+          "choices": [
+            { "value": "300", "label": "Light" },
+            { "value": "400", "label": "Regular" },
+            { "value": "500", "label": "Medium" },
+            { "value": "600", "label": "Semibold" },
+            { "value": "700", "label": "Bold" },
+            { "value": "800", "label": "Extra bold" },
+            { "value": "900", "label": "Black" }
+          ]
+        },
+        "line": {
+          "label": "Line height",
+          "choices": [
+            { "value": "0.95", "label": "0.95" },
+            { "value": "1.1", "label": "1.1" },
+            { "value": "1.2", "label": "1.2" },
+            { "value": "1.3", "label": "1.3" },
+            { "value": "1.45", "label": "1.45" },
+            { "value": "1.55", "label": "1.55" },
+            { "value": "1.7", "label": "1.7" }
+          ]
+        },
+        "tracking": {
+          "label": "Letter spacing",
+          "choices": [
+            { "value": "-0.03em", "label": "Tight −3 %" },
+            { "value": "-0.02em", "label": "−2 %" },
+            { "value": "-0.01em", "label": "−1 %" },
+            { "value": "normal", "label": "Normal" },
+            { "value": "0.02em", "label": "+2 %" },
+            { "value": "0.05em", "label": "+5 %" },
+            { "value": "0.1em", "label": "Wide +10 %" }
+          ]
+        }
+      }
+    }
   }
 }

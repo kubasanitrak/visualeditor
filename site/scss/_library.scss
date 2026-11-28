@@ -5,11 +5,12 @@
    then recompile (docs/howto.md, "Compile the CSS").
    ========================================================================== */
 
+@use 'type';
+
 /* ---------- item basics (all rendered items) ---------- */
-[data-ve-id] {
-    background: var(--item-bg, transparent);
-    color: var(--item-color, inherit);
-}
+[data-ve-id] { background: var(--item-bg, transparent); }
+/* an item's own font colour beats its text style (and .type-muted) */
+[data-ve-id].has-color { color: var(--item-color); }
 /* text blocks and columns with their own background get breathing room */
 .has-bg.ve-heading, .has-bg.ve-text, .has-bg.ve-col, .has-bg.ve-row { padding: var(--bg-pad, clamp(16px, 2.5vw, 32px)); }
 .has-bg.ve-image, .has-bg.ve-video { padding: var(--bg-pad, clamp(8px, 1.2vw, 16px)); }
@@ -18,7 +19,7 @@
 /* ---------- page settings (body classes + --page-bg / --page-color) ---------- */
 body.ve-page {
     background: var(--page-bg, var(--color-bg));
-    color: var(--page-color, var(--color-text));
+    color: var(--page-color, var(--type-body-color));
 }
 .page-narrow  { --max-width: 880px; }
 .page-wide    { --max-width: 1600px; }
@@ -111,12 +112,10 @@ body.ve-page {
 }
 
 /* ---------- typography ---------- */
-.type-display { font-size: var(--fs-display); letter-spacing: -.03em; line-height: .95; }
-.type-h1 { font-size: var(--fs-h1); }
-.type-h2 { font-size: var(--fs-h2); }
-.type-h3 { font-size: var(--fs-h3); }
-.type-lead { font-size: var(--fs-lead); line-height: 1.45; }
-.type-small { font-size: var(--fs-small); }
+/* .type-<style> for every text style (_type.scss); the classes below come later and win */
+@each $name, $s in type.$styles {
+    .type-#{$name} { @include type.text-style($name); }
+}
 .type-muted { color: var(--color-muted); }
 .text-center { text-align: center; }
 .text-right { text-align: right; }

@@ -17,7 +17,8 @@
  *   POST ?action=item.style            {id, classes?, settings?: {bg?, color?}} -> {html, item}
  *   POST ?action=page.style            {id, classes?, bg?, color?} -> {body: {class, style}}
  *   GET  ?action=style.config          manifest groups, palette, options + current theme + installed components
- *   POST ?action=theme.update          {mode?, colors?: {token: {light?, dark?}}, options?: {var: value}} -> {css, mode}
+ *   POST ?action=theme.update          {mode?, colors?: {token: {light?, dark?}}, options?: {var: value},
+ *                                       fonts?: {body|display: id|null}, type?: {style: {prop: value|null}|null}} -> {css, mode}
  *   POST ?action=components.update     {family, variant?, classes?, tokens?: {var: value|null}, page?} -> {state, css, chrome}
  *   GET  ?action=chrome.get            menus, social links, header and footer content + pages to link to
  *   POST ?action=chrome.update         {nav?: {top?, footer?, social?}, header?: {...}, footer?: {text?}, page?} -> {data, chrome}
@@ -306,6 +307,7 @@ try {
                 'groups'  => $m['groups'],
                 'palette' => $m['theme']['palette'],
                 'options' => $m['theme']['options'],
+                'type'    => $m['theme']['type'],
                 'theme'   => ve_admin_theme_values(ve_admin_theme()),
                 'components' => ve_admin_components_config(),
             ]);

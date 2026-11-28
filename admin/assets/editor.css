@@ -29,6 +29,7 @@
     color: var(--ve-admin-ink);
     -webkit-font-smoothing: antialiased;
 }
+.ve-admin-ui :is(h1, h2, h3, h4, h5, h6) { color: inherit; } /* the site's text styles may colour headings */
 .ve-admin-ui h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .ve-admin-ui p { margin: 0; }
 .ve-admin-ui b { font-weight: 700; }
@@ -258,6 +259,18 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
     border-radius: 6px; background: #fff; color: var(--ve-admin-ink);
 }
 .ve-admin-alt-input:focus { outline: 2px solid var(--ve-admin-accent); outline-offset: -1px; border-color: transparent; }
+
+/* ---------- typography tab ---------- */
+.ve-admin-type-style { border-top: 1px solid var(--ve-admin-line); padding: 10px 0 4px; }
+.ve-admin-type-style > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
+.ve-admin-type-style > summary::-webkit-details-marker { display: none; }
+.ve-admin-type-style > summary::after { content: '+'; color: var(--ve-admin-muted); }
+.ve-admin-type-style[open] > summary::after { content: '–'; }
+.ve-admin-ui .ve-admin-type-sample { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.ve-admin-type-tag { font-size: 11px; color: var(--ve-admin-muted); }
+.ve-admin-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0 6px; }
+.ve-admin-type-grid .ve-admin-field { min-width: 0; }
+.ve-admin-type-grid .ve-admin-select { width: 100%; }
 
 /* ---------- style pickers ---------- */
 .ve-admin-style-section { display: flex; flex-direction: column; gap: 8px; }
