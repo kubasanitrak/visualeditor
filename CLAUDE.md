@@ -10,7 +10,8 @@ An edit-what-you-see content editor add-on for simple portfolio websites. **Read
 - **Phase 2b (Component variant library + header, footer & navigation): done** (gate passed Nov 28, 2026). Bank of `<family>/<variant>/` folders picked per project by `admin/tools/setup.php`, compiled with Dart Sass; header, nav, menu-button and footer families.
 - **Phase 2c in progress** (Design tokens & Figma import; decisions and order in the brief). Typography done: text styles Display, H1–H6, Lead, Body, Small as `--type-<style>-<prop>` (defaults in `site/scss/_type.scss`), owner choices in `settings.theme.type` + `theme.fonts` (body/display font roles), choices in the manifest `theme.type`, rendered by `ve_type_css()`; `ve_type_value()` is the one value check (editor, import). Site panel tab Typography: `admin/assets/js/type.js`. An item's own font colour adds `has-color`, which beats its text style. Fonts done: woff2 uploads in settings `fonts` (`site/lib/fonts.php` renders `@font-face` + `--font-<id>` into `<style id="ve-fonts">`; `admin/lib/fonts.php` upload/delete; API `fonts.upload|update|delete`). Button item done: content `{label, link (menu link format, `ve_link_href()` / `ve_admin_check_link()`), new_tab}`, label edited in place, Link popover in the item bar; style groups `button-style|size|align` (a group's `none` key labels its None chip); tokens `--button-*` as theme options with `group: Buttons`, colour options (`type: color`) stored as `var(--color-<token>)`.
 Component tokens done: token types `color`, `choice` and free values `length|duration|easing|angle|number` (`ve_token_value()` / `ve_token_check()` in `site/lib/components.php`, admin `ve_admin_component_token()`); the editor shows only colours and tokens with `choices` (`editable`), an outside value reads "Custom".
-- **Next in 2c:** the importer (DTCG JSON) and the Figma convention; then Phase 3 (layout & components). Details in `docs/brief.md` ("Component variant library" and the phase plan).
+Token import done: `admin/lib/tokens.php` (`ve_tokens_flatten|plan|apply`) and the CLI `admin/tools/import-tokens.php` (dry run, `--apply`); theme options may have `type` (length/duration/number) so imported exact values are kept.
+- **Next in 2c:** the Figma convention (starter file, documented in `docs/howto.md`); then Phase 3 (layout & components). Details in `docs/brief.md` ("Component variant library" and the phase plan).
 
 ## Hard constraints
 
@@ -61,6 +62,7 @@ Component variants: `site/lib/components.php` reads what setup installed (`site/
 - Site: http://localhost:8888/visualeditor/ (also `/about`, and any unknown slug shows the 404 page).
 - Lint: `php -l <file>` (system `php` is 7.4; use MAMP's `/Applications/MAMP/bin/php/php8.2.0/bin/php` to run tools).
 - Component variants: `admin/tools/setup.php` (localhost page or CLI: no args = list, `install <id>...`, `update`); bank path in config `library_path`. Generates `site/scss/_components.scss`, `site/js/components.js`, `site/project.json`.
+- Import design tokens: `php admin/tools/import-tokens.php tokens.json [dark.json] [--apply]` (MAMP PHP; lists changes first).
 - Compile CSS: `sass --no-source-map --load-path=site/scss site/scss/main.scss site/css/site.css` (Dart Sass, `/opt/homebrew/bin/sass`; never the Ruby Sass in `/usr/local/bin`). Commit SCSS + compiled CSS together.
 - Phase 0 check: rename `admin/` to `_admin/`, the site must still render, then rename it back.
 

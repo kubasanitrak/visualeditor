@@ -15,7 +15,8 @@ Contents
 7. [Moving content between local and live](#7-moving-content-between-local-and-live)
 8. [Writing a new migration (developers)](#8-writing-a-new-migration-developers)
 9. [Compiling the CSS (developers)](#9-compiling-the-css-developers)
-   and [choosing component variants](#choosing-component-variants-setup)
+   and [choosing component variants](#choosing-component-variants-setup),
+   [importing design tokens](#importing-design-tokens)
 10. [Removing the editor from a site](#10-removing-the-editor-from-a-site)
 11. [Troubleshooting](#11-troubleshooting)
 
@@ -332,6 +333,55 @@ images, `<style>` blocks and anything that points outside the file are
 removed. Export SVGs with **presentation attributes** (Figma's default; in
 Illustrator: *Styles: Presentation Attributes*), otherwise colours set in a
 `<style>` block are lost.
+
+### Importing design tokens
+
+A designer's tokens (W3C Design Tokens / DTCG JSON, e.g. a Figma variables
+export) restyle the whole site in one go: palette, typography, buttons,
+the installed header/menu/footer variants and the breakpoints. Run it
+locally, then deploy as usual (the values live in the database; see
+section 7 to move them).
+
+```
+/Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/import-tokens.php tokens.json
+/Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/import-tokens.php light.json dark.json
+/Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/import-tokens.php tokens.json --apply
+```
+
+Without `--apply` it only lists what would change (old -> new, with the
+token path), the tokens it could not use and why, and the tokens that
+match no setting. Run it again with `--apply` to write. Importing the
+same file twice changes nothing the second time.
+
+How tokens are matched (names are case-insensitive; spaces and
+underscores count as dashes; a first level that matches nothing, such as
+a Figma collection name, is skipped):
+
+| Token path | Sets |
+|---|---|
+| `color/<bg\|text\|muted\|accent\|light\|dark>` | palette colour (Site → Style) |
+| `font/body`, `font/display` | font roles: `sans`, `serif`, `mono` or an **uploaded** family name |
+| `type/<style>/<family\|size\|weight\|line-height\|letter-spacing\|color>`, or `type/<style>` as one typography token | text styles `display`, `h1`–`h6`, `lead`, `body`, `small` |
+| `button/<bg\|text\|border\|hover-bg\|hover-text\|focus\|border-width\|weight\|radius>`, `radius/media`, `radius/input`, `animation/duration` | Site → Style options |
+| `<family>/<token>`, e.g. `header/pad-y`, `header/logo-h`, `nav/bg`, `nav/ease`, `menu-button/color`, `footer/pad-y` | component tokens (names in each variant's `variant.json` / `family.json`) |
+| `breakpoint/<mobile\|tablet\|wide>` | `site/scss/core/settings/_breakpoints.scss`: **recompile the CSS** afterwards and commit it |
+
+- **Modes:** a group or a file named *light* / *dark* is that colour mode.
+  Only the palette colours Background, Text and Muted have a dark value;
+  other tokens use their light value.
+- **Colours** of buttons, text styles and components must be palette
+  colours: alias them (`{color.accent}`) or use the exact hex of a
+  palette colour. Transparency is not supported in the palette.
+- **Aliases** (`{group.token}`) are followed, also into primitives the
+  site does not use directly.
+- **Units:** a bare number is px. Text sizes and breakpoints in px are
+  converted to rem; line height in % becomes a number (150% -> 1.5),
+  letter spacing in % becomes em (-2% -> -0.02em); a duration as a bare
+  number is ms; `cubicBezier` arrays become `cubic-bezier()`.
+- Values outside the editor's choices are kept exactly and show as
+  "Custom" in the Site panel; picking a choice there replaces them.
+- **Fonts** are not uploaded by the import: upload the woff2 files first
+  (above), then import.
 
 ## 10. Removing the editor from a site
 

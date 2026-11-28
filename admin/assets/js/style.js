@@ -198,7 +198,7 @@ async function renderStyleTab(box, pageId) {
     const optionControl = o => o.type === 'color'
         ? swatches(o.label, cfg.palette, theme.options[o.var] === 'transparent' ? '' : theme.options[o.var],
             v => save({ options: { [o.var]: v || 'transparent' } }), 'None (transparent)')
-        : choiceChips(o.label, o.choices, theme.options[o.var], v => save({ options: { [o.var]: v } }));
+        : tokenChips(o, theme.options[o.var], v => save({ options: { [o.var]: v } })); // an imported value reads Custom
 
     /** Options without a group get a section each; grouped ones (e.g. Buttons) share one. */
     const optionSections = () => {

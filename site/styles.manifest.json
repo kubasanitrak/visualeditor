@@ -220,7 +220,7 @@
     ],
     "options": [
       {
-        "var": "anim-duration", "label": "Animation speed", "default": "700ms",
+        "var": "anim-duration", "type": "duration", "label": "Animation speed", "default": "700ms",
         "choices": [
           { "value": "400ms", "label": "Fast" },
           { "value": "700ms", "label": "Normal" },
@@ -228,7 +228,7 @@
         ]
       },
       {
-        "var": "radius-media", "label": "Image corners", "default": "0px",
+        "var": "radius-media", "type": "length", "label": "Image corners", "default": "0px",
         "choices": [
           { "value": "0px", "label": "Square" },
           { "value": "4px", "label": "Small" },
@@ -255,7 +255,7 @@
         "var": "button-focus", "label": "Focus ring (keyboard)", "group": "Buttons", "type": "color", "default": "accent"
       },
       {
-        "var": "button-border-width", "label": "Border width", "group": "Buttons", "default": "1px",
+        "var": "button-border-width", "type": "length", "label": "Border width", "group": "Buttons", "default": "1px",
         "choices": [
           { "value": "0px", "label": "None" },
           { "value": "1px", "label": "Thin" },
@@ -263,7 +263,7 @@
         ]
       },
       {
-        "var": "button-weight", "label": "Text weight", "group": "Buttons", "default": "500",
+        "var": "button-weight", "type": "number", "label": "Text weight", "group": "Buttons", "default": "500",
         "choices": [
           { "value": "400", "label": "Regular" },
           { "value": "500", "label": "Medium" },
@@ -272,7 +272,7 @@
         ]
       },
       {
-        "var": "radius-button", "label": "Corners", "group": "Buttons", "default": "999px",
+        "var": "radius-button", "type": "length", "label": "Corners", "group": "Buttons", "default": "999px",
         "choices": [
           { "value": "0px", "label": "Square" },
           { "value": "6px", "label": "Small" },
@@ -280,7 +280,7 @@
         ]
       },
       {
-        "var": "radius-input", "label": "Form field corners", "default": "6px",
+        "var": "radius-input", "type": "length", "label": "Form field corners", "default": "6px",
         "choices": [
           { "value": "0px", "label": "Square" },
           { "value": "6px", "label": "Small" },

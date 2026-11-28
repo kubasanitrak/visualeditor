@@ -537,11 +537,18 @@ convention.
   size, menu button focus ring (in the editor); menu link stagger, menu
   button size and easing, social icon size (import only).*
 
-- [ ] Token import: a DTCG JSON export from Figma variables; a PHP
+- [x] Token import: a DTCG JSON export from Figma variables; a PHP
   importer maps it to `settings.theme` (runtime tokens), component
   tokens and `_settings.scss` (compile-time values). First as a command
   (`php admin/tools/import-tokens.php tokens.json`) that lists the
   changes before applying them, later as an admin upload with a preview.
+  *Done (Nov 28, 2026): `admin/lib/tokens.php` (matching, units, aliases,
+  light/dark modes) + `admin/tools/import-tokens.php` (CLI only; dry run
+  by default, `--apply` writes). Compile-time values go to
+  `core/settings/_breakpoints.scss` (there is no `_settings.scss`). Theme
+  options gained value types so exact imported values are kept; the
+  Site panel shows them as "Custom". Mapping rules in `docs/howto.md`.
+  The admin upload with a preview is still to do.*
 
 - [ ] Starter Figma file convention: variable collections named like
   the tokens (`color/*`, `type/h1/*`, `button/*`, `header/*`), light and
