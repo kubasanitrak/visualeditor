@@ -208,6 +208,9 @@ figcaption {
   color: var(--_color);
   mix-blend-mode: var(--header-blend, normal);
 }
+.header:has(.nav-switch:checked) {
+  mix-blend-mode: normal;
+}
 
 .header__brand {
   display: flex;

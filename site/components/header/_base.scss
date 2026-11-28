@@ -31,6 +31,13 @@
 	background: var(--_bg);
 	color: var(--_color);
 	mix-blend-mode: var(--header-blend, normal);
+
+	// A blend mode applies to everything inside the header, the folded menu
+	// panel included, which would then dissolve into the page. Blend only
+	// while the menu is closed.
+	&:has(.nav-switch:checked) {
+		mix-blend-mode: normal;
+	}
 }
 
 .header__brand {

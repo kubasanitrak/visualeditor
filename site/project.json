@@ -1,7 +1,7 @@
 {
     "note": "Component variants chosen for this project. Written by admin/tools/setup.php; re-run it to change or update them.",
-    "bank_commit": "51713c4f2b090d916685d6568f89603d39f4ec2c",
-    "installed_at": "2026-11-27T20:39:18+00:00",
+    "bank_commit": "1ccab9815b27296a3b78aae875fb42804e56e2ae",
+    "installed_at": "2026-11-28T17:56:15+00:00",
     "needs": [],
     "families": {
         "footer": [

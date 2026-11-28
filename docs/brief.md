@@ -479,7 +479,11 @@ blend mode, menu button and mobile behaviour, and hides the header on
 one page, without editing code. A new variant added to the bank and
 installed with setup shows up in the editor with no editor code
 changes. Removing `admin/` leaves header, footer and the mobile menu
-working (also with JS off).
+working (also with JS off). *Passed (Nov 28, 2026): owner checks 1–4 in the editor;
+a test variant (footer/centered) appeared with its option and token
+and was removed again; without `admin/` and with no scripts the header,
+footer and folded menu work. Fixed on the way: SVG logos in dated upload
+folders, and the header blend mode hiding the open menu panel.*
 
 ### Phase 2c: Design tokens & Figma import
 
