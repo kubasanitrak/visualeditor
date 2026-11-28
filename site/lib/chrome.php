@@ -11,6 +11,7 @@
  *          With no 'nav' setting yet, the top menu lists the published pages.
  *   header {"title"?, "show_title"?: bool, "tagline"?, "logo"?: media id, "menu_label"?, "close_label"?}
  *   footer {"text"?: plain text, {year} and {site} are replaced}
+ * A page hides them with its settings 'hide_header' / 'hide_footer'.
  *
  * Look and behaviour come from the installed component variants
  * (site/lib/components.php). A family that is not installed is not rendered.
@@ -179,7 +180,7 @@ function ve_header_settings(): array
 function ve_render_header(array $page): string
 {
     $state = ve_component_state('header');
-    if (!$state) return '';
+    if (!$state || !empty($page['settings']['hide_header'])) return '';
     $h = ve_header_settings();
     $logo = ve_logo_html($h['logo'], $h['show_title'] ? '' : $h['title']);
 
@@ -217,7 +218,7 @@ function ve_render_header(array $page): string
 function ve_render_footer(array $page): string
 {
     $state = ve_component_state('footer');
-    if (!$state) return '';
+    if (!$state || !empty($page['settings']['hide_footer'])) return '';
     $settings = ve_settings();
     $f = is_array($settings['footer'] ?? null) ? $settings['footer'] : [];
     $site = (string) ($settings['site_name'] ?? ve_config()['site_name'] ?? '');

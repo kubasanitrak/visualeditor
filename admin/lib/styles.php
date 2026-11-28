@@ -94,7 +94,7 @@ function ve_admin_style_item(int $id, array $in): void
     }
 }
 
-/** Apply a style patch to a page: {classes?, bg?, color?}. Returns the new settings. */
+/** Apply a style patch to a page: {classes?, bg?, color?, hide_header?, hide_footer?}. Returns the new settings. */
 function ve_admin_style_page(int $id, array $in): array
 {
     $json = q('SELECT settings FROM pages WHERE id = ?', [$id])->fetchColumn();
@@ -110,6 +110,11 @@ function ve_admin_style_page(int $id, array $in): array
         if (array_key_exists($key, $in)) {
             $color = ve_admin_check_color($in[$key]);
             if ($color === null) unset($settings[$key]); else $settings[$key] = $color;
+        }
+    }
+    foreach (['hide_header', 'hide_footer'] as $key) {
+        if (array_key_exists($key, $in)) {
+            if ($in[$key]) $settings[$key] = true; else unset($settings[$key]);
         }
     }
     q('UPDATE pages SET settings = ? WHERE id = ?', [ve_admin_encode($settings), $id]);

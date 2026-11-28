@@ -4,6 +4,7 @@
 import { api, config, el, icon, toast, confirmDialog, drawer } from './util.js';
 import { openTray } from './tray.js';
 import { styleConfig, section, groupChips, swatches } from './style.js';
+import { showChrome } from './chrome.js';
 
 /** "Moje Práce" -> "moje-prace" (the server checks the result again). */
 const slugify = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase()
@@ -87,6 +88,7 @@ export async function openPagePanel(pageId) {
             page = r.page;
             document.body.className = r.body.class;
             if (r.body.style) document.body.setAttribute('style', r.body.style); else document.body.removeAttribute('style');
+            showChrome(r.chrome);
             toast('Saved');
         } catch (e) { toast(e.message, 'error'); }
         renderStyle();
@@ -100,7 +102,20 @@ export async function openPagePanel(pageId) {
                 section(g.label, groupChips(g, classes, next => restyle({ classes: [...next].join(' ') })))),
             section('Page background', swatches('Page background', cfg.palette, s.bg, v => restyle({ bg: v }), 'Site default')),
             section('Page text colour', swatches('Page text colour', cfg.palette, s.color, v => restyle({ color: v }), 'Site default')),
+            chromeToggles(s),
         );
+    };
+    // Hide the site header / footer on this page (only for the ones installed).
+    const chromeToggles = s => {
+        const installed = new Set((cfg.components || []).map(c => c.family));
+        const toggle = (key, family, text) => {
+            if (!installed.has(family)) return null;
+            const box = el('input', { type: 'checkbox', checked: !!s[key] });
+            box.addEventListener('change', () => restyle({ [key]: box.checked }));
+            return el('label.ve-admin-check', {}, box, el('span', {}, text));
+        };
+        const parts = [toggle('hide_header', 'header', 'Hide the header on this page'), toggle('hide_footer', 'footer', 'Hide the footer on this page')].filter(Boolean);
+        return parts.length ? section('Header and footer', ...parts) : null;
     };
     renderStyle();
 

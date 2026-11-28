@@ -470,7 +470,9 @@ components still come in Phase 3.
   footer text is edited in the panel only (its {year}/{site} placeholders
   would be lost inline).*
 
-- [ ] Page-level option: hide header and/or footer on a page.
+- [x] Page-level option: hide header and/or footer on a page.
+  *Done (Nov 28, 2026): Page panel → Header and footer; stored as
+  `hide_header` / `hide_footer` in the page settings.*
 
 **Gate:** the owner changes the logo, all three menus, header colours,
 blend mode, menu button and mobile behaviour, and hides the header on

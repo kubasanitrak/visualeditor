@@ -298,7 +298,7 @@ try {
             ve_admin_style_page($id, $in);
             $page = q('SELECT * FROM pages WHERE id = ?', [$id])->fetch();
             $page['settings'] = ve_json($page['settings']);
-            ve_api_out(['body' => ve_page_body($page), 'page' => ve_api_page($id)]);
+            ve_api_out(['body' => ve_page_body($page), 'page' => ve_api_page($id), 'chrome' => ve_admin_chrome_html($id)]);
 
         case 'GET style.config':
             $m = ve_admin_manifest();
