@@ -138,7 +138,10 @@ function ve_logo_html(?int $mediaId, string $alt = ''): string
     $media = ve_media($mediaId);
     if (!$media) return '';
     if ($media['mime'] === 'image/svg+xml') {
-        $svg = @file_get_contents(dirname(__DIR__, 2) . '/uploads/' . basename($media['filename']));
+        // Uploads sit in dated folders (2026/11/name.svg); only refuse paths that climb out.
+        $file = (string) $media['filename'];
+        if ($file === '' || str_contains($file, '..') || str_contains($file, "\0")) return '';
+        $svg = @file_get_contents(dirname(__DIR__, 2) . '/uploads/' . ltrim($file, '/'));
         if ($svg === false) return '';
         $svg = preg_replace('/^.*?(?=<svg\b)/is', '', $svg); // drop the XML prolog / doctype
         return str_starts_with($svg, '<svg') ? $svg : '';
