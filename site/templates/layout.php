@@ -23,6 +23,7 @@ $bodyAttr = ve_page_body($page);
     <meta property="og:image" content="<?= e(ve_media_url($og)) ?>">
     <?php endif; ?>
     <link rel="stylesheet" href="<?= e(ve_url('site/css/site.css')) ?>?v=<?= @filemtime(__DIR__ . '/../css/site.css') ?: 0 ?>">
+    <style id="ve-fonts"><?= ve_fonts_css($settings['fonts'] ?? []) ?></style>
     <style id="ve-theme"><?= $themeCss ?></style>
     <style id="ve-components"><?= ve_components_css($settings['components'] ?? []) ?></style>
 </head>

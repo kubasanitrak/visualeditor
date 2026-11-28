@@ -202,10 +202,10 @@ function ve_admin_update_theme(array $in): array
     return $theme;
 }
 
-/** Font ids the owner may pick: the manifest's system stacks (uploaded fonts join in a later step). */
+/** Font ids the owner may pick: the manifest's system stacks and the uploaded fonts. */
 function ve_admin_font_ids(): array
 {
-    return array_column(ve_admin_manifest()['theme']['type']['fonts'], 'id');
+    return [...array_column(ve_admin_manifest()['theme']['type']['fonts'], 'id'), ...array_keys(ve_fonts(ve_admin_setting('fonts') ?? []))];
 }
 
 /**

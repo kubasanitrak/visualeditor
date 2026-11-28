@@ -17,6 +17,9 @@
  *   POST ?action=item.style            {id, classes?, settings?: {bg?, color?}} -> {html, item}
  *   POST ?action=page.style            {id, classes?, bg?, color?} -> {body: {class, style}}
  *   GET  ?action=style.config          manifest groups, palette, options + current theme + installed components
+ *   POST ?action=fonts.upload          multipart file + family, weight, style, fallback -> {id, fonts, fonts_css}
+ *   POST ?action=fonts.update          {id, fallback} -> {fonts, fonts_css}
+ *   POST ?action=fonts.delete          {id, file?} -> {fonts, fonts_css, css?, theme?}
  *   POST ?action=theme.update          {mode?, colors?: {token: {light?, dark?}}, options?: {var: value},
  *                                       fonts?: {body|display: id|null}, type?: {style: {prop: value|null}|null}} -> {css, mode}
  *   POST ?action=components.update     {family, variant?, classes?, tokens?: {var: value|null}, page?} -> {state, css, chrome}
@@ -33,6 +36,7 @@ require __DIR__ . '/lib/items.php';
 require __DIR__ . '/lib/media.php';
 require __DIR__ . '/lib/styles.php';
 require __DIR__ . '/lib/chrome.php';
+require __DIR__ . '/lib/fonts.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -308,6 +312,7 @@ try {
                 'palette' => $m['theme']['palette'],
                 'options' => $m['theme']['options'],
                 'type'    => $m['theme']['type'],
+                'uploaded_fonts' => ve_admin_fonts_out(),
                 'theme'   => ve_admin_theme_values(ve_admin_theme()),
                 'components' => ve_admin_components_config(),
             ]);
@@ -321,6 +326,23 @@ try {
         case 'POST chrome.update':
             ve_admin_chrome_update($in);
             ve_api_out(['data' => ve_admin_chrome_data(), 'chrome' => ve_admin_chrome_html((int) ($in['page'] ?? 0))]);
+
+        case 'POST fonts.upload':
+            $fontFiles = ve_admin_files('file');
+            if (!$fontFiles && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 && empty($_POST)) {
+                ve_admin_fail(sprintf('The upload is too large (max %d MB).', ve_admin_max_upload() >> 20));
+            }
+            $fontId = ve_admin_font_upload($fontFiles[0] ?? [], $_POST);
+            ve_api_out(['id' => $fontId, 'fonts' => ve_admin_fonts_out(), 'fonts_css' => ve_fonts_css(ve_admin_setting('fonts') ?? [])]);
+
+        case 'POST fonts.update':
+            ve_admin_font_update($in);
+            ve_api_out(['fonts' => ve_admin_fonts_out(), 'fonts_css' => ve_fonts_css(ve_admin_setting('fonts') ?? [])]);
+
+        case 'POST fonts.delete':
+            $theme = ve_admin_font_delete($in);
+            ve_api_out(['fonts' => ve_admin_fonts_out(), 'fonts_css' => ve_fonts_css(ve_admin_setting('fonts') ?? [])]
+                + ($theme ? ['css' => ve_theme_css($theme), 'theme' => ve_admin_theme_values($theme)] : []));
 
         case 'POST theme.update':
             $theme = ve_admin_update_theme($in);

@@ -512,9 +512,11 @@ convention.
   (`has-color`) beats its text style; the item "Text style" picker
   gained H4–H6 and Body.*
 
-- [ ] Fonts: woff2 upload in the Site panel (family name, weight, style
+- [x] Fonts: woff2 upload in the Site panel (family name, weight, style
   per file) generating `@font-face`; uploaded families join the font
-  picker. Self-hosted only.
+  picker. Self-hosted only. *Done (Nov 28, 2026): settings key `fonts`,
+  files in `uploads/fonts/`, variable fonts as a weight range; name,
+  weight and style guessed from the file name.*
 
 - [ ] Button item: label + link (page, URL or anchor), primary/secondary
   style, styled by button tokens (border, radius, background, text,

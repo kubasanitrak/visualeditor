@@ -297,6 +297,21 @@ Never edit files in `site/components/` or the generated
 `_components.scss` / `components.js`; setup overwrites them. Change the
 variant in the bank instead.
 
+### Fonts
+
+The owner uploads fonts in **Site > Typography > Uploaded fonts**: woff2
+files only, one per weight and style (Regular, Italic, Bold…), or one
+variable font file for all weights. The family name, weight and style are
+guessed from the file name and can be corrected before uploading. Files go
+to `uploads/fonts/`, so a deploy or backup of `uploads/` includes them; the
+site writes the `@font-face` rules itself and loads nothing from font
+services. TTF or OTF files must be converted to woff2 first (e.g. with
+`woff2_compress` from Homebrew's `woff2` package). Check that the font's
+licence allows use on the web.
+
+Deleting a font family puts the text styles that used it back on their
+default font.
+
 ### Logos and SVG files
 
 The owner sets the logo in the editor (Site → Header & footer). An SVG

@@ -10,3 +10,8 @@ Options -Indexes -ExecCGI
         Header set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     </FilesMatch>
 </IfModule>
+
+# Uploaded fonts (Site > Typography): make sure woff2 gets its font type.
+<IfModule mod_mime.c>
+    AddType font/woff2 .woff2
+</IfModule>

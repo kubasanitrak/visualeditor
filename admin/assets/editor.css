@@ -272,6 +272,16 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 .ve-admin-type-grid .ve-admin-field { min-width: 0; }
 .ve-admin-type-grid .ve-admin-select { width: 100%; }
 
+.ve-admin-font-list { display: flex; flex-direction: column; gap: 12px; }
+.ve-admin-font { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--ve-admin-line); border-radius: var(--ve-admin-radius); }
+.ve-admin-font-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ve-admin-ui .ve-admin-font-name { font-size: 20px; line-height: 1.2; }
+.ve-admin-ui .ve-admin-font-file { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
+.ve-admin-font-x { border: 0; padding: 0 2px; background: none; color: var(--ve-admin-muted); cursor: pointer; font-family: inherit; font-size: 15px; line-height: 1; }
+.ve-admin-font-x:hover { color: var(--ve-admin-danger); }
+.ve-admin-font-add { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px dashed var(--ve-admin-line); border-radius: var(--ve-admin-radius); }
+.ve-admin-font-add .ve-admin-type-grid { grid-template-columns: 1fr 1fr 1fr; padding: 0; }
+
 /* ---------- style pickers ---------- */
 .ve-admin-style-section { display: flex; flex-direction: column; gap: 8px; }
 .ve-admin-style-section h3 { margin: 0; font-size: 12px !important; font-weight: 600 !important; color: var(--ve-admin-muted); text-transform: uppercase !important; letter-spacing: .06em !important; }
