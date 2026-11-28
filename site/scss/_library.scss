@@ -125,6 +125,40 @@ body.ve-page {
 .ve-section > .measure { margin-inline: max(0px, (100% - var(--max-width)) / 2) auto; }
 .ve-section > .measure.text-center { margin-inline: auto; }
 
+/* ---------- button item ----------
+   Item classes sit on the wrapper (.ve-button); the link inside is .button.
+   Look: --button-* tokens (_tokens.scss, overridden in Site > Style > Buttons). */
+.button {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+    padding: .75em 1.5em;
+    border: var(--button-border-width) solid var(--button-border);
+    border-radius: var(--radius-button);
+    background: var(--button-bg);
+    color: var(--button-text);
+    font: inherit;
+    font-weight: var(--button-weight);
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color .2s, color .2s, border-color .2s;
+}
+.button[href] { cursor: pointer; }
+.button[href]:hover { background: var(--button-hover-bg); border-color: var(--button-hover-bg); color: var(--button-hover-text); }
+.button:focus-visible { outline: 2px solid var(--button-focus); outline-offset: 3px; }
+
+.button--secondary > .button { background: transparent; border-color: var(--button-bg); color: var(--button-bg); }
+.button--secondary > .button[href]:hover { background: var(--button-hover-bg); border-color: var(--button-hover-bg); color: var(--button-hover-text); }
+
+.button--text > .button {
+    padding-inline: 0; border-color: transparent; border-radius: 0; background: none; color: inherit;
+    text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px;
+}
+.button--text > .button[href]:hover { background: none; border-color: transparent; color: var(--button-hover-bg); }
+
+.button--small > .button { font-size: var(--type-small-size); padding: .55em 1.1em; }
+.button--large > .button { font-size: var(--type-lead-size); padding: .85em 1.8em; }
+.button--text.button--small > .button, .button--text.button--large > .button { padding-inline: 0; }
+
 /* ---------- position ---------- */
 .pos-sticky { position: sticky; top: var(--sticky-top, 24px); align-self: start; }
 .pos-fixed-top { position: fixed; inset: 0 0 auto 0; z-index: 50; }

@@ -21,6 +21,17 @@
     --radius-button: 999px;
     --radius-input: 6px;
 
+    /* buttons (Button item; Site > Style > Buttons). Colours follow the palette,
+       so dark mode flips them with the text and background colours. */
+    --button-bg: var(--color-text);
+    --button-text: var(--color-bg);
+    --button-border: var(--color-text);
+    --button-border-width: 1px;
+    --button-hover-bg: var(--color-accent);
+    --button-hover-text: var(--color-light);
+    --button-focus: var(--color-accent);
+    --button-weight: 500;
+
     /* motion */
     --anim-duration: 700ms;
     --anim-ease: cubic-bezier(.2, .7, .2, 1);

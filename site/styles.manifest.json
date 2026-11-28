@@ -58,7 +58,7 @@
     {
       "id": "width",
       "label": "Width",
-      "applies": ["row", "heading", "text", "image", "video"],
+      "applies": ["row", "heading", "text", "image", "video", "button"],
       "exclusive": true,
       "classes": [
         { "class": "w-1-3", "label": "1/3" },
@@ -121,9 +121,42 @@
       ]
     },
     {
+      "id": "button-style",
+      "label": "Button style",
+      "applies": ["button"],
+      "exclusive": true,
+      "none": "Primary",
+      "classes": [
+        { "class": "button--secondary", "label": "Outline" },
+        { "class": "button--text", "label": "Text link" }
+      ]
+    },
+    {
+      "id": "button-size",
+      "label": "Size",
+      "applies": ["button"],
+      "exclusive": true,
+      "none": "Medium",
+      "classes": [
+        { "class": "button--small", "label": "Small" },
+        { "class": "button--large", "label": "Large" }
+      ]
+    },
+    {
+      "id": "button-align",
+      "label": "Alignment",
+      "applies": ["button"],
+      "exclusive": true,
+      "none": "Left",
+      "classes": [
+        { "class": "text-center", "label": "Centre" },
+        { "class": "text-right", "label": "Right" }
+      ]
+    },
+    {
       "id": "position",
       "label": "Position",
-      "applies": ["section", "row", "col", "heading", "text", "image", "video"],
+      "applies": ["section", "row", "col", "heading", "text", "image", "video", "button"],
       "exclusive": true,
       "classes": [
         { "class": "pos-sticky", "label": "Sticky" },
@@ -133,7 +166,7 @@
     {
       "id": "animation",
       "label": "Animation",
-      "applies": ["section", "row", "col", "heading", "text", "image", "video"],
+      "applies": ["section", "row", "col", "heading", "text", "image", "video", "button"],
       "exclusive": true,
       "classes": [
         { "class": "anim-fade-in", "label": "Fade in" },
@@ -146,7 +179,7 @@
     {
       "id": "delay",
       "label": "Animation delay",
-      "applies": ["section", "row", "col", "heading", "text", "image", "video"],
+      "applies": ["section", "row", "col", "heading", "text", "image", "video", "button"],
       "exclusive": true,
       "classes": [
         { "class": "delay-1", "label": "Short" },
@@ -204,7 +237,42 @@
         ]
       },
       {
-        "var": "radius-button", "label": "Button corners", "default": "999px",
+        "var": "button-bg", "label": "Background", "group": "Buttons", "type": "color", "default": "text"
+      },
+      {
+        "var": "button-text", "label": "Text", "group": "Buttons", "type": "color", "default": "bg"
+      },
+      {
+        "var": "button-border", "label": "Border", "group": "Buttons", "type": "color", "default": "text"
+      },
+      {
+        "var": "button-hover-bg", "label": "Background on hover", "group": "Buttons", "type": "color", "default": "accent"
+      },
+      {
+        "var": "button-hover-text", "label": "Text on hover", "group": "Buttons", "type": "color", "default": "light"
+      },
+      {
+        "var": "button-focus", "label": "Focus ring (keyboard)", "group": "Buttons", "type": "color", "default": "accent"
+      },
+      {
+        "var": "button-border-width", "label": "Border width", "group": "Buttons", "default": "1px",
+        "choices": [
+          { "value": "0px", "label": "None" },
+          { "value": "1px", "label": "Thin" },
+          { "value": "2px", "label": "Thick" }
+        ]
+      },
+      {
+        "var": "button-weight", "label": "Text weight", "group": "Buttons", "default": "500",
+        "choices": [
+          { "value": "400", "label": "Regular" },
+          { "value": "500", "label": "Medium" },
+          { "value": "600", "label": "Semibold" },
+          { "value": "700", "label": "Bold" }
+        ]
+      },
+      {
+        "var": "radius-button", "label": "Corners", "group": "Buttons", "default": "999px",
         "choices": [
           { "value": "0px", "label": "Square" },
           { "value": "6px", "label": "Small" },

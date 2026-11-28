@@ -7,9 +7,9 @@
 /** Which item types each parent accepts. 'root' = top level of a page. */
 const VE_ADMIN_ACCEPTS = [
     'root'    => ['section'],
-    'section' => ['row', 'heading', 'text', 'image', 'video'],
+    'section' => ['row', 'heading', 'text', 'button', 'image', 'video'],
     'row'     => ['col'],
-    'col'     => ['heading', 'text', 'image', 'video'],
+    'col'     => ['heading', 'text', 'button', 'image', 'video'],
 ];
 
 class VeAdminError extends RuntimeException {}
@@ -241,6 +241,15 @@ function ve_admin_update_content(int $id, array $patch): array
             break;
         case 'text':
             if (array_key_exists('html', $patch)) $content['html'] = ve_admin_clean_html((string) $patch['html']);
+            break;
+        case 'button':
+            if (array_key_exists('label', $patch)) $content['label'] = $str(preg_replace('/\s+/u', ' ', (string) $patch['label']), 80);
+            if (array_key_exists('link', $patch)) {
+                // null = no link yet (the button renders without href)
+                if ($patch['link'] === null) unset($content['link']);
+                else $content['link'] = ve_admin_check_link($patch['link'], 'The button link');
+            }
+            if (array_key_exists('new_tab', $patch)) $content['new_tab'] = (bool) $patch['new_tab'];
             break;
         case 'image':
         case 'video':

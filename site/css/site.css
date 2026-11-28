@@ -17,6 +17,16 @@
   --radius-media: 0px;
   --radius-button: 999px;
   --radius-input: 6px;
+  /* buttons (Button item; Site > Style > Buttons). Colours follow the palette,
+     so dark mode flips them with the text and background colours. */
+  --button-bg: var(--color-text);
+  --button-text: var(--color-bg);
+  --button-border: var(--color-text);
+  --button-border-width: 1px;
+  --button-hover-bg: var(--color-accent);
+  --button-hover-text: var(--color-light);
+  --button-focus: var(--color-accent);
+  --button-weight: 500;
   /* motion */
   --anim-duration: 700ms;
   --anim-ease: cubic-bezier(.2, .7, .2, 1);
@@ -1114,6 +1124,85 @@ body.ve-page {
 
 .ve-section > .measure.text-center {
   margin-inline: auto;
+}
+
+/* ---------- button item ----------
+   Item classes sit on the wrapper (.ve-button); the link inside is .button.
+   Look: --button-* tokens (_tokens.scss, overridden in Site > Style > Buttons). */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.75em 1.5em;
+  border: var(--button-border-width) solid var(--button-border);
+  border-radius: var(--radius-button);
+  background: var(--button-bg);
+  color: var(--button-text);
+  font: inherit;
+  font-weight: var(--button-weight);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.button[href] {
+  cursor: pointer;
+}
+
+.button[href]:hover {
+  background: var(--button-hover-bg);
+  border-color: var(--button-hover-bg);
+  color: var(--button-hover-text);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--button-focus);
+  outline-offset: 3px;
+}
+
+.button--secondary > .button {
+  background: transparent;
+  border-color: var(--button-bg);
+  color: var(--button-bg);
+}
+
+.button--secondary > .button[href]:hover {
+  background: var(--button-hover-bg);
+  border-color: var(--button-hover-bg);
+  color: var(--button-hover-text);
+}
+
+.button--text > .button {
+  padding-inline: 0;
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+}
+
+.button--text > .button[href]:hover {
+  background: none;
+  border-color: transparent;
+  color: var(--button-hover-bg);
+}
+
+.button--small > .button {
+  font-size: var(--type-small-size);
+  padding: 0.55em 1.1em;
+}
+
+.button--large > .button {
+  font-size: var(--type-lead-size);
+  padding: 0.85em 1.8em;
+}
+
+.button--text.button--small > .button, .button--text.button--large > .button {
+  padding-inline: 0;
 }
 
 /* ---------- position ---------- */

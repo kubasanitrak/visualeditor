@@ -518,10 +518,12 @@ convention.
   files in `uploads/fonts/`, variable fonts as a weight range; name,
   weight and style guessed from the file name.*
 
-- [ ] Button item: label + link (page, URL or anchor), primary/secondary
+- [x] Button item: label + link (page, URL or anchor), primary/secondary
   style, styled by button tokens (border, radius, background, text,
   focus colour, hover state). Other form elements (inputs, radios,
-  checkboxes) wait until a form item type exists.
+  checkboxes) wait until a form item type exists. *Done (Nov 28, 2026):
+  styles Primary / Outline / Text link, sizes, alignment; the tokens
+  are in Site > Style > Buttons and follow the palette (dark mode too).*
 
 - [ ] Component tokens for the variant library (e.g. header height, menu
   panel background, transition duration and easing), declared in

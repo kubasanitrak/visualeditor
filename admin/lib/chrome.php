@@ -87,34 +87,38 @@ function ve_admin_check_menu(mixed $items, string $name): array
         $pos = 'Link ' . ($n + 1) . " in the $name menu";
         if (!is_array($item)) ve_admin_fail("$pos is not valid.");
         $label = ve_admin_plain($item['label'] ?? '', 80, "$pos: the label");
-        $anchor = (string) ($item['anchor'] ?? '');
-        if ($anchor !== '' && !preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,63}$/', $anchor)) ve_admin_fail("$pos: an anchor is a word like “contact” (letters, digits, - and _).");
-        switch ($item['type'] ?? '') {
-            case 'page':
-                $page = (int) ($item['page'] ?? 0);
-                if (!q('SELECT id FROM pages WHERE id = ?', [$page])->fetchColumn()) ve_admin_fail("$pos: choose a page.");
-                $link = ['type' => 'page', 'page' => $page];
-                if ($label !== '') $link['label'] = $label;
-                if ($anchor !== '') $link['anchor'] = $anchor;
-                break;
-            case 'url':
-                $url = trim((string) ($item['url'] ?? ''));
-                $url = ve_admin_add_scheme($url);
-                if ($url === '' || ve_safe_href($url) === '' || str_starts_with($url, '#')) ve_admin_fail("$pos: enter a full address, e.g. https://example.com.");
-                if ($label === '') ve_admin_fail("$pos: give the link a label.");
-                $link = ['type' => 'url', 'url' => mb_substr($url, 0, 2000), 'label' => $label];
-                break;
-            case 'anchor':
-                if ($anchor === '') ve_admin_fail("$pos: enter the anchor, e.g. contact.");
-                if ($label === '') ve_admin_fail("$pos: give the link a label.");
-                $link = ['type' => 'anchor', 'anchor' => $anchor, 'label' => $label];
-                break;
-            default:
-                ve_admin_fail("$pos has an unknown type.");
-        }
+        $link = ve_admin_check_link($item, $pos);
+        // A page link may use the page title; other links need a label.
+        if ($label === '' && $link['type'] !== 'page') ve_admin_fail("$pos: give the link a label.");
+        if ($label !== '') $link['label'] = $label;
         $out[] = $link;
     }
     return $out;
+}
+
+/**
+ * One link target (menus, Button item): {type: page, page, anchor?} |
+ * {type: url, url} | {type: anchor, anchor}. Returns it cleaned, without a label.
+ */
+function ve_admin_check_link(mixed $item, string $pos): array
+{
+    if (!is_array($item)) ve_admin_fail("$pos is not valid.");
+    $anchor = (string) ($item['anchor'] ?? '');
+    if ($anchor !== '' && !preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,63}$/', $anchor)) ve_admin_fail("$pos: an anchor is a word like “contact” (letters, digits, - and _).");
+    switch ($item['type'] ?? '') {
+        case 'page':
+            $page = (int) ($item['page'] ?? 0);
+            if (!q('SELECT id FROM pages WHERE id = ?', [$page])->fetchColumn()) ve_admin_fail("$pos: choose a page.");
+            return ['type' => 'page', 'page' => $page] + ($anchor !== '' ? ['anchor' => $anchor] : []);
+        case 'url':
+            $url = ve_admin_add_scheme(trim((string) ($item['url'] ?? '')));
+            if ($url === '' || ve_safe_href($url) === '' || str_starts_with($url, '#')) ve_admin_fail("$pos: enter a full address, e.g. https://example.com.");
+            return ['type' => 'url', 'url' => mb_substr($url, 0, 2000)];
+        case 'anchor':
+            if ($anchor === '') ve_admin_fail("$pos: enter the anchor, e.g. contact.");
+            return ['type' => 'anchor', 'anchor' => $anchor];
+    }
+    ve_admin_fail("$pos has an unknown type.");
 }
 
 function ve_admin_check_social(mixed $items): array

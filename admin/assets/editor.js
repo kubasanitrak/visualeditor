@@ -10,7 +10,7 @@ const html = document.documentElement;
 const main = document.querySelector('.ve-main') || document.body;
 const pageId = Number(document.body.dataset.vePage) || 0;
 const STORE_KEY = 've-admin-editing';
-const LABEL = { section: 'section', row: 'row', col: 'column', heading: 'heading', text: 'text', image: 'image', video: 'video' };
+const LABEL = { section: 'section', row: 'row', col: 'column', heading: 'heading', text: 'text', button: 'button', image: 'image', video: 'video' };
 const CONTAINERS = ['section', 'row', 'col'];
 const PLAIN = (() => { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only'; })();
 
@@ -96,6 +96,7 @@ function enhance(scope) {
         const type = item.dataset.veType;
         if (type === 'heading') editable(item, 'text', true, 'Heading');
         if (type === 'text') editable(item, 'html', false, 'Write something…');
+        if (type === 'button') { const l = item.querySelector('.button__label'); if (l) editable(l, 'label', true, 'Button'); }
         if (type === 'image' || type === 'video') {
             let cap = item.querySelector(':scope > figcaption');
             if (!cap) {
@@ -324,6 +325,9 @@ function renderItembar() {
         type === 'image'
             ? el('button.ve-admin-btn', { type: 'button', title: 'Describe the image for screen readers and search engines', onclick: e => openAltEditor(e.currentTarget) }, 'Alt')
             : null,
+        type === 'button'
+            ? el('button.ve-admin-btn', { type: 'button', title: 'Where the button leads', onclick: e => openLinkEditor(e.currentTarget) }, icon('link'), el('span', {}, 'Link'))
+            : null,
         el('button.ve-admin-btn', { type: 'button', title: 'Style: colours, layout, animation', onclick: () => openStyle(selected) }, icon('style'), el('span', {}, 'Style')),
         iconButton('plus', 'Add after this', e => openAddMenu(e.currentTarget)),
         iconButton('copy', 'Duplicate', duplicateSelected),
@@ -510,6 +514,69 @@ function openAltEditor(anchor) {
     positionMenu();
     input.focus();
     input.select();
+}
+
+/** Popover for a Button item's link: a page (optionally a section on it), a web address or an anchor. Saves with the button. */
+async function openLinkEditor(anchor) {
+    if (menu && menuAnchor === anchor) { closeMenu(); return; }
+    closeMenu();
+    const item = selected;
+    const id = Number(item.dataset.veId);
+    let content, pages;
+    try {
+        [content, pages] = await Promise.all([
+            api('item.get', { params: { id } }).then(r => r.item.content),
+            api('page.list').then(r => r.pages),
+        ]);
+    } catch (e) { toast(e.message, 'error'); return; }
+    if (selected !== item) return;
+
+    const link = content.link || { type: 'none' };
+    const input = (value, attrs) => el('input.ve-admin-alt-input', { type: 'text', value: value || '', ...attrs });
+    const type = el('select.ve-admin-select', { 'aria-label': 'Link to' },
+        [['page', 'A page'], ['url', 'A web address'], ['anchor', 'A section on this page'], ['none', 'Nothing yet']]
+            .map(([v, t]) => el('option', { value: v, selected: v === link.type }, t)));
+    const page = el('select.ve-admin-select', { 'aria-label': 'Page' },
+        pages.map(p => el('option', { value: p.id, selected: Number(p.id) === Number(link.page) }, p.title)));
+    const pageAnchor = input(link.type === 'page' ? link.anchor : '', { placeholder: 'Section on that page (optional), e.g. contact', 'aria-label': 'Section on that page' });
+    const url = input(link.url, { placeholder: 'https://example.com', 'aria-label': 'Web address' });
+    const anchorInput = input(link.type === 'anchor' ? link.anchor : '', { placeholder: 'e.g. contact', 'aria-label': 'Section (anchor) on this page' });
+    const newTab = el('input', { type: 'checkbox', checked: !!content.new_tab });
+    const tabRow = el('label.ve-admin-check', {}, newTab, el('span', {}, 'Open in a new tab'));
+    const parts = { page: [page, pageAnchor], url: [url], anchor: [anchorInput], none: [] };
+    const fields = el('div.ve-admin-link-edit');
+    const show = () => {
+        fields.replaceChildren(...parts[type.value]);
+        tabRow.hidden = type.value === 'anchor' || type.value === 'none';
+        positionMenu();
+    };
+    type.addEventListener('change', show);
+
+    const save = el('button.ve-admin-btn.ve-admin-btn-primary', { type: 'submit' }, 'Save');
+    menuAnchor = anchor;
+    menu = el('form.ve-admin-ui.ve-admin-menu.ve-admin-alt', {
+        onsubmit: e => {
+            e.preventDefault();
+            const t = type.value;
+            const clean = v => v.value.trim().replace(/^#/, '');
+            const next = t === 'page' ? { type: t, page: Number(page.value), ...(clean(pageAnchor) ? { anchor: clean(pageAnchor) } : {}) }
+                : t === 'url' ? { type: t, url: url.value.trim() }
+                : t === 'anchor' ? { type: t, anchor: clean(anchorInput) }
+                : null;
+            save.disabled = true;
+            queue(() => api('item.update', { body: { id, content: { link: next, new_tab: newTab.checked && !tabRow.hidden } } }))
+                .then(data => { closeMenu(); if (item.isConnected) replaceItem(item, data.html); toast('Saved'); },
+                    () => { save.disabled = false; }); // the error toast comes from the queue; keep the popover open
+        },
+    },
+        el('label.ve-admin-menu-hint', {}, 'Where the button leads'),
+        type, fields, tabRow,
+        el('div.ve-admin-row', {}, save, el('button.ve-admin-btn', { type: 'button', onclick: () => closeMenu() }, 'Cancel')),
+    );
+    menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } });
+    document.body.append(menu);
+    show();
+    type.focus();
 }
 
 function positionMenu() {

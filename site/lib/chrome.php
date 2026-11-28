@@ -66,6 +66,26 @@ function ve_page_href(array $page): string
 }
 
 /**
+ * The href of one stored link ({type: page|url|anchor, ...}, the menu link
+ * format, also used by the Button item), or '' when it leads nowhere
+ * (missing or unpublished page, unsafe URL).
+ */
+function ve_link_href(array $link): string
+{
+    $anchor = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($link['anchor'] ?? ''));
+    switch ($link['type'] ?? '') {
+        case 'page':
+            $page = ve_menu_pages()[(int) ($link['page'] ?? 0)] ?? null;
+            return $page ? ve_page_href($page) . ($anchor !== '' ? '#' . $anchor : '') : '';
+        case 'url':
+            return ve_safe_href((string) ($link['url'] ?? ''));
+        case 'anchor':
+            return $anchor !== '' ? '#' . $anchor : '';
+    }
+    return '';
+}
+
+/**
  * One menu as render-ready links: [label, href, current].
  * Links to missing or unpublished pages, and unsafe URLs, are left out.
  */

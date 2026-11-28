@@ -13,6 +13,11 @@
       "tree": { "type": "text", "content": { "html": "<p>Write something here.</p>" }, "classes": "measure" }
     },
     {
+      "id": "button",
+      "label": "Button",
+      "tree": { "type": "button", "content": { "label": "Get in touch" } }
+    },
+    {
       "id": "image",
       "label": "Image",
       "tree": { "type": "image", "content": {}, "classes": "fit-cover ratio-4-3" }

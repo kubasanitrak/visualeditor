@@ -149,7 +149,10 @@ function ve_admin_theme_values(array $theme): array
         ];
     }
     foreach (ve_admin_manifest()['theme']['options'] as $o) {
-        $out['options'][$o['var']] = $theme['vars'][$o['var']] ?? $o['default'] ?? null;
+        $value = $theme['vars'][$o['var']] ?? $o['default'] ?? null;
+        // Colour options are stored as var(--color-<token>); the editor works with the token.
+        if (($o['type'] ?? '') === 'color' && is_string($value) && preg_match('/^var\(--color-([a-z][a-z0-9-]*)\)$/', $value, $m)) $value = $m[1];
+        $out['options'][$o['var']] = $value;
     }
     return $out;
 }
@@ -190,6 +193,13 @@ function ve_admin_update_theme(array $in): array
     foreach (ve_admin_manifest()['theme']['options'] as $o) $options[$o['var']] = $o;
     foreach ((array) ($in['options'] ?? []) as $var => $value) {
         $o = $options[$var] ?? ve_admin_fail('Unknown setting.');
+        if (($o['type'] ?? '') === 'color') {
+            // A palette colour or transparent; stored as CSS so the theme block needs no manifest.
+            if ($value === 'transparent') { $theme['vars'][$var] = 'transparent'; continue; }
+            if (!in_array($value, array_column(ve_admin_palette(), 'token'), true)) ve_admin_fail("Pick one of the palette colours for “{$o['label']}”.");
+            $theme['vars'][$var] = 'var(--color-' . $value . ')';
+            continue;
+        }
         if (!in_array($value, array_column($o['choices'] ?? [], 'value'), true)) ve_admin_fail("Pick one of the choices for “{$o['label']}”.");
         $theme['vars'][$var] = $value;
     }

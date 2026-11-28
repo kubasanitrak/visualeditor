@@ -20,7 +20,7 @@ export function section(title, ...children) {
 
 /**
  * Chips for one manifest group. classes = Set of current classes.
- * Exclusive groups get a "None" chip and allow one pick; others toggle.
+ * Exclusive groups get a "None" chip (or the group's own 'none' label) and allow one pick; others toggle.
  */
 export function groupChips(group, classes, onChange) {
     const own = group.classes.map(c => c.class);
@@ -35,7 +35,7 @@ export function groupChips(group, classes, onChange) {
     };
     const chip = (text, cls, on) => el('button.ve-admin-chip', { type: 'button', 'aria-pressed': String(on), onclick: () => pick(cls) }, text);
     const chips = group.classes.map(c => chip(c.label, c.class, classes.has(c.class)));
-    if (group.exclusive) chips.unshift(chip('None', null, !own.some(c => classes.has(c))));
+    if (group.exclusive) chips.unshift(chip(group.none || 'None', null, !own.some(c => classes.has(c))));
     return el('div.ve-admin-chips', { role: 'group', 'aria-label': group.label }, chips);
 }
 
@@ -57,7 +57,7 @@ export function swatches(label, palette, current, onPick, noneLabel = 'None') {
 
 /* ---------- item style panel ---------- */
 
-const TYPE_LABEL = { section: 'section', row: 'row', col: 'column', heading: 'heading', text: 'text', image: 'image', video: 'video' };
+const TYPE_LABEL = { section: 'section', row: 'row', col: 'column', heading: 'heading', text: 'text', button: 'button', image: 'image', video: 'video' };
 
 /**
  * Open the style panel for an item.
@@ -185,6 +185,28 @@ async function renderStyleTab(box, pageId) {
         return input;
     };
 
+    /** One control per theme option: palette swatches for colours, chips for choices. */
+    const optionControl = o => o.type === 'color'
+        ? swatches(o.label, cfg.palette, theme.options[o.var] === 'transparent' ? '' : theme.options[o.var],
+            v => save({ options: { [o.var]: v || 'transparent' } }), 'None (transparent)')
+        : choiceChips(o.label, o.choices, theme.options[o.var], v => save({ options: { [o.var]: v } }));
+
+    /** Options without a group get a section each; grouped ones (e.g. Buttons) share one. */
+    const optionSections = () => {
+        const out = [], groups = new Map();
+        for (const o of cfg.options) {
+            if (!o.group) { out.push(section(o.label, optionControl(o))); continue; }
+            if (!groups.has(o.group)) {
+                groups.set(o.group, []);
+                out.push(o.group); // placeholder, replaced below at the group's first position
+            }
+            groups.get(o.group).push(o);
+        }
+        return out.map(x => typeof x !== 'string' ? x : section(x,
+            ...groups.get(x).map(o => el('div.ve-admin-option', {}, el('span.ve-admin-option-label', {}, o.label), optionControl(o))),
+            x === 'Buttons' ? el('small.ve-admin-muted', {}, 'Used by every Button item. Outline buttons use the background colour for their text and border.') : null));
+    };
+
     const render = () => {
         const hasDark = cfg.palette.some(p => p.dark);
         box.replaceChildren(
@@ -200,7 +222,7 @@ async function renderStyleTab(box, pageId) {
                         p.dark ? colorInput(p, 'dark') : el('small.ve-admin-muted', { title: 'Same in both modes' }, '–'),
                     ))),
                 el('small.ve-admin-muted', {}, 'Items and pages pick from these colours, so a change here restyles the whole site.')),
-            ...cfg.options.map(o => section(o.label, choiceChips(o.label, o.choices, theme.options[o.var], v => save({ options: { [o.var]: v } })))),
+            ...optionSections(),
             ...(cfg.components || []).map(c => componentBlock(c, cfg.palette, pageId, next => {
                 cfg.components = cfg.components.map(x => x.family === next.family ? next : x);
                 configPromise = Promise.resolve({ ...cfg, theme });
