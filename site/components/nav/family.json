@@ -8,7 +8,7 @@
 		{ "var": "nav-bg", "label": "Menu panel background", "type": "color", "default": "bg" },
 		{ "var": "nav-color", "label": "Menu panel text", "type": "color", "default": "text" },
 		{
-			"var": "nav-duration", "label": "Open speed", "type": "choice", "default": "450ms",
+			"var": "nav-duration", "label": "Open speed", "type": "duration", "default": "450ms",
 			"choices": [
 				{ "value": "250ms", "label": "Fast" },
 				{ "value": "450ms", "label": "Normal" },
@@ -16,12 +16,13 @@
 			]
 		},
 		{
-			"var": "nav-ease", "label": "Open easing", "type": "choice", "default": "cubic-bezier(.2, .7, .2, 1)",
+			"var": "nav-ease", "label": "Open easing", "type": "easing", "default": "cubic-bezier(.2, .7, .2, 1)",
 			"choices": [
 				{ "value": "cubic-bezier(.2, .7, .2, 1)", "label": "Smooth" },
 				{ "value": "ease-in-out", "label": "Even" },
 				{ "value": "cubic-bezier(.34, 1.56, .64, 1)", "label": "Springy" }
 			]
-		}
+		},
+		{ "var": "nav-stagger", "label": "Delay between menu links", "type": "duration", "default": "40ms" }
 	]
 }

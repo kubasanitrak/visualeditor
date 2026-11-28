@@ -297,6 +297,16 @@ Never edit files in `site/components/` or the generated
 `_components.scss` / `components.js`; setup overwrites them. Change the
 variant in the bank instead.
 
+**What the owner can change** in a variant is declared in its
+`family.json` / `variant.json` (`tokens` and `options`; format in the
+bank's README). Tokens with `choices`, and colours, appear in the Site
+panel. Free-value tokens without choices (`length`, `duration`, `easing`,
+`angle`, `number`, e.g. the menu link stagger or the social icon size)
+are set only by a token import; a value outside the choices shows as
+"Custom" in the panel. Owner values are stored in the settings key
+`components`; a value that no longer fits its token (after a bank change)
+is ignored, and the variant's default from its SCSS applies.
+
 ### Fonts
 
 The owner uploads fonts in **Site > Typography > Uploaded fonts**: woff2

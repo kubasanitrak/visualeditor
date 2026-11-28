@@ -7,6 +7,16 @@
 	"class": "nav--foldable",
 	"scss": "_foldable.scss",
 	"needs": [],
+	"tokens": [
+		{
+			"var": "nav-full-size", "label": "Full-screen menu text size", "type": "length", "default": "1.6em",
+			"choices": [
+				{ "value": "1.25em", "label": "Medium" },
+				{ "value": "1.6em", "label": "Large" },
+				{ "value": "2.4em", "label": "Huge" }
+			]
+		}
+	],
 	"options": [
 		{
 			"id": "nav-panel",

@@ -10,7 +10,7 @@
 	"needs": [],
 	"tokens": [
 		{
-			"var": "ham-logo-turn", "label": "Logo turn when open", "type": "choice", "default": "90deg",
+			"var": "ham-logo-turn", "label": "Logo turn when open", "type": "angle", "default": "90deg",
 			"choices": [
 				{ "value": "0deg", "label": "None" },
 				{ "value": "45deg", "label": "Eighth" },

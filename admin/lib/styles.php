@@ -281,11 +281,35 @@ function ve_admin_components_config(): array
 }
 
 /**
+ * One component token value, checked and normalised, or a 422 that says what
+ * the token takes: a palette colour (or 'transparent'), one of the choices,
+ * or any valid value of a free-value type (length, duration, easing, angle,
+ * number), also outside the choices, so an import can set exact values.
+ */
+function ve_admin_component_token(array $t, $value): string
+{
+    if ($t['type'] === 'color') {
+        if ($value !== 'transparent') ve_admin_check_color($value);
+        return $value;
+    }
+    $clean = ve_token_check($t, $value);
+    if ($clean !== null) return $clean;
+    $show = is_scalar($value) ? (string) $value : 'this';
+    ve_admin_fail(match ($t['type']) {
+        'choice'   => "Pick one of the choices for “{$t['label']}”.",
+        'length'   => "“{$t['label']}” needs a length like 16px, 1.5rem or 50% (not “{$show}”).",
+        'duration' => "“{$t['label']}” needs a duration like 300ms or .45s (not “{$show}”).",
+        'easing'   => "“{$t['label']}” needs an easing like ease-in-out or cubic-bezier(.2, .7, .2, 1) (not “{$show}”).",
+        'angle'    => "“{$t['label']}” needs an angle like 90deg (not “{$show}”).",
+        default    => "“{$t['label']}” needs a number (not “{$show}”).",
+    });
+}
+
+/**
  * Update the owner's choices for one family:
  *   {family, variant?, classes?: "a b", tokens?: {var: value|null}}
  * Classes must come from option groups active for the (new) variant; token
- * values must be palette colours ('transparent' allowed) or one of the
- * token's choices. Returns ['state' => ..., 'css' => ...].
+ * values are checked by ve_admin_component_token(). Returns ['state' => ..., 'css' => ...].
  */
 function ve_admin_update_component(array $in): array
 {
@@ -328,12 +352,7 @@ function ve_admin_update_component(array $in): array
                 unset($tokens[$var]);
                 continue;
             }
-            if ($t['type'] === 'color') {
-                if ($value !== 'transparent') ve_admin_check_color($value);
-            } elseif (!in_array($value, array_column($t['choices'], 'value'), true)) {
-                ve_admin_fail("Pick one of the choices for “{$t['label']}”.");
-            }
-            $tokens[$var] = $value;
+            $tokens[$var] = ve_admin_component_token($t, $value);
         }
         $stored['tokens'] = $tokens;
     }

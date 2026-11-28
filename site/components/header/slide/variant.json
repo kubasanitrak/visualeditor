@@ -10,7 +10,7 @@
 	"needs": [],
 	"tokens": [
 		{
-			"var": "header-duration", "label": "Slide speed", "type": "choice", "default": "450ms",
+			"var": "header-duration", "label": "Slide speed", "type": "duration", "default": "450ms",
 			"choices": [
 				{ "value": "250ms", "label": "Fast" },
 				{ "value": "450ms", "label": "Normal" },
@@ -18,7 +18,7 @@
 			]
 		},
 		{
-			"var": "header-ease", "label": "Slide easing", "type": "choice", "default": "cubic-bezier(.2, .7, .2, 1)",
+			"var": "header-ease", "label": "Slide easing", "type": "easing", "default": "cubic-bezier(.2, .7, .2, 1)",
 			"choices": [
 				{ "value": "cubic-bezier(.2, .7, .2, 1)", "label": "Smooth" },
 				{ "value": "ease-in-out", "label": "Even" },

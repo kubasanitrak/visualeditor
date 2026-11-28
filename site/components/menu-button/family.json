@@ -7,12 +7,15 @@
 	"tokens": [
 		{ "var": "ham-color", "label": "Menu button colour", "type": "color", "default": "text" },
 		{
-			"var": "ham-duration", "label": "Menu button speed", "type": "choice", "default": "300ms",
+			"var": "ham-duration", "label": "Menu button speed", "type": "duration", "default": "300ms",
 			"choices": [
 				{ "value": "150ms", "label": "Fast" },
 				{ "value": "300ms", "label": "Normal" },
 				{ "value": "600ms", "label": "Slow" }
 			]
-		}
+		},
+		{ "var": "ham-ease", "label": "Menu button easing", "type": "easing", "default": "ease" },
+		{ "var": "ham-size", "label": "Menu button size", "type": "length", "default": "44px" },
+		{ "var": "ham-focus", "label": "Menu button focus ring", "type": "color", "default": "accent" }
 	]
 }

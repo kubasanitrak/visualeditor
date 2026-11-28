@@ -6,6 +6,15 @@
 	"base": { "scss": "_base.scss" },
 	"tokens": [
 		{ "var": "footer-bg", "label": "Footer background", "type": "color", "default": "transparent" },
-		{ "var": "footer-color", "label": "Footer text", "type": "color", "default": "text" }
+		{ "var": "footer-color", "label": "Footer text", "type": "color", "default": "text" },
+		{
+			"var": "footer-pad-y", "label": "Footer spacing", "type": "length", "default": "2.5rem",
+			"choices": [
+				{ "value": "1.5rem", "label": "Compact" },
+				{ "value": "2.5rem", "label": "Normal" },
+				{ "value": "4rem", "label": "Roomy" }
+			]
+		},
+		{ "var": "social-size", "label": "Social icon size", "type": "length", "default": "1.25rem" }
 	]
 }

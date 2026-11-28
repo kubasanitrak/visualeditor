@@ -8,6 +8,22 @@
 		{ "var": "header-bg", "label": "Header background", "type": "color", "default": "transparent" },
 		{ "var": "header-color", "label": "Header text", "type": "color", "default": "text" },
 		{
+			"var": "header-pad-y", "label": "Header height", "type": "length", "default": "1rem",
+			"choices": [
+				{ "value": ".5rem", "label": "Compact" },
+				{ "value": "1rem", "label": "Normal" },
+				{ "value": "1.75rem", "label": "Roomy" }
+			]
+		},
+		{
+			"var": "logo-h", "label": "Logo size", "type": "length", "default": "2rem",
+			"choices": [
+				{ "value": "1.5rem", "label": "Small" },
+				{ "value": "2rem", "label": "Medium" },
+				{ "value": "3rem", "label": "Large" }
+			]
+		},
+		{
 			"var": "header-blend", "label": "Blend mode", "type": "choice", "default": "normal",
 			"choices": [
 				{ "value": "normal", "label": "None" },

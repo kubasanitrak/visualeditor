@@ -525,10 +525,17 @@ convention.
   styles Primary / Outline / Text link, sizes, alignment; the tokens
   are in Site > Style > Buttons and follow the palette (dark mode too).*
 
-- [ ] Component tokens for the variant library (e.g. header height, menu
+- [x] Component tokens for the variant library (e.g. header height, menu
   panel background, transition duration and easing), declared in
   `variant.json` with free-value types (length, duration, easing) so
   imports can set them; the editor shows only the ones with choices.
+  *Done (Nov 28, 2026): types `length`, `duration`, `easing`, `angle`,
+  `number` beside `color` and `choice`; one value check
+  (`ve_token_check()`) for the site, the editor and the importer; an
+  imported value outside the choices shows as "Custom". New tokens:
+  header height and logo size, footer spacing, full-screen menu text
+  size, menu button focus ring (in the editor); menu link stagger, menu
+  button size and easing, social icon size (import only).*
 
 - [ ] Token import: a DTCG JSON export from Figma variables; a PHP
   importer maps it to `settings.theme` (runtime tokens), component

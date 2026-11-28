@@ -45,6 +45,15 @@ export function choiceChips(label, choices, current, onPick) {
         el('button.ve-admin-chip', { type: 'button', 'aria-pressed': String(c.value === current), onclick: () => onPick(c.value) }, c.label)));
 }
 
+/** Chips for a token's choices; a value outside them (from an import) shows as a pressed "Custom" chip. */
+function tokenChips(token, current, onPick) {
+    const chips = choiceChips(token.label, token.choices, current, onPick);
+    if (current && !token.choices.some(c => c.value === current)) {
+        chips.append(el('button.ve-admin-chip', { type: 'button', 'aria-pressed': 'true', title: current, disabled: true }, `Custom (${current})`));
+    }
+    return chips;
+}
+
 /** Palette swatches; '' = none / default. */
 export function swatches(label, palette, current, onPick, noneLabel = 'None') {
     const sw = (token, text) => el('button.ve-admin-swatch', {
@@ -275,11 +284,12 @@ function componentBlock(comp, palette, pageId, onSaved) {
                 : groupChips(g, classes, pick);
             parts.push(section(g.label, chips));
         }
-        for (const t of comp.tokens.filter(active)) {
+        // Tokens without choices (free values: lengths, durations...) are set by an import only.
+        for (const t of comp.tokens.filter(t => active(t) && t.editable)) {
             const current = state.tokens[t.var] || '';
             parts.push(section(t.label, t.type === 'color'
                 ? swatches(t.label, palette, current, v => save({ tokens: { [t.var]: v || null } }), 'Default')
-                : choiceChips(t.label, t.choices, current || t.default, v => save({ tokens: { [t.var]: v === t.default ? null : v } }))));
+                : tokenChips(t, current || t.default, v => save({ tokens: { [t.var]: v === t.default ? null : v } }))));
         }
         box.replaceChildren(...parts);
     };
