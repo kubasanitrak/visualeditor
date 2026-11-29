@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/lib/auth.php';
+require_once __DIR__ . '/lib/items.php';
 
 (function () {
     $user = ve_admin_user();
@@ -23,6 +24,7 @@ require_once __DIR__ . '/lib/auth.php';
         'base'   => ve_base_url(),
         'csrf'   => ve_admin_csrf(),
         'user'   => $user['email'],
+        'accepts' => VE_ADMIN_ACCEPTS, // which item types each container takes (the API checks again)
     ];
     session_write_close(); // release the session lock while the page renders
     $json = json_encode($config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);

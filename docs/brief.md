@@ -574,7 +574,24 @@ for aliases written as Figma variable IDs.*
 
 ### Phase 3: Layout & components
 
-- [ ] Drag to reposition; layers panel for sorting
+*Decisions (Nov 29, 2026): reusable components have no per-copy
+overrides: editing any copy edits the master, so every copy changes;
+Unlink makes a copy independent. The responsive preview at breakpoints
+moves to a later phase. Dragging uses pointer events (touch works, exact
+drop line); moving an item never changes its content or styles.*
+
+Order: move API + layers panel, drag on the page, row/column placeholder
+with media, reusable components, extended motion, free-form
+header/footer.
+
+- [ ] Drag to reposition; layers panel for sorting. *Layers panel done
+  (Nov 29, 2026): editor bar → Layers shows the page's item tree (read
+  from the rendered page), selection synced both ways, containers
+  collapse; drag a layer to move its item (before / after / into, with a
+  drop line; invalid places show no drop), Alt + ↑ / ↓ among siblings.
+  API `item.move` (`ve_admin_move()`: same page, nesting rules from
+  `VE_ADMIN_ACCEPTS`, never into itself). Drag on the page itself is
+  next.*
 
 - [ ] Add row/column placeholder → pick media from dropdown → set params
 
@@ -582,7 +599,8 @@ for aliases written as Figma variable IDs.*
 
 - [ ] Extended motion: scroll reveal, parallax items, fullscreen slider
 
-- [ ] Responsive checks with container queries; preview at breakpoints
+- [ ] Container queries for responsive modules (the preview at
+  breakpoints moved to "Later")
 
 - [ ] Free-form header/footer layouts built from reusable components
   (beyond the fixed templates of Phase 2b)
@@ -609,6 +627,14 @@ for aliases written as Figma variable IDs.*
 
 **Gate:** deployed to a live client site, and removing the admin core
 leaves it intact.
+
+### Later (not scheduled)
+
+- [ ] Responsive preview: the page at each breakpoint (an iframe of the
+  public page, view only). Moved out of Phase 3 (Nov 29, 2026).
+
+- [ ] Token import as an admin upload with a preview (the command line
+  import exists since Phase 2c).
 
 ## Open questions
 

@@ -12,7 +12,8 @@ An edit-what-you-see content editor add-on for simple portfolio websites. **Read
 Component tokens done: token types `color`, `choice` and free values `length|duration|easing|angle|number` (`ve_token_value()` / `ve_token_check()` in `site/lib/components.php`, admin `ve_admin_component_token()`); the editor shows only colours and tokens with `choices` (`editable`), an outside value reads "Custom".
 Token import done: `admin/lib/tokens.php` (`ve_tokens_flatten|plan|apply`) and the CLI `admin/tools/import-tokens.php` (dry run, `--apply`); theme options may have `type` (length/duration/number) so imported exact values are kept.
 Figma convention done: `import-tokens.php --export=site.tokens.json` writes the starter files (light + `.dark.json`); defaults for comparing come from the compiled `site.css` (`ve_tokens_css_defaults()`); a text size for a fluid style rescales its clamp(). Convention in `docs/howto.md` ("Figma convention").
-- **Next:** Phase 3 (layout & components: drag to reposition + layers panel, row/column placeholders, reusable components, extended motion, responsive preview, free-form header/footer). Details in `docs/brief.md`.
+- **Phase 3 in progress** (Layout & components; decisions and order in the brief: reusable components without per-copy overrides, responsive preview moved to "Later"). Layers panel done: `admin/assets/js/layers.js` (tree from `data-ve-id`, drag with pointer events, Alt+↑/↓), API `item.move` {id, parent_id, index (counted without the item)} -> `ve_admin_move()`; nesting rules `VE_ADMIN_ACCEPTS` reach the editor as `config.accepts`; the editor fires `ve-admin:select` (detail = item element) on every selection.
+- **Next:** drag items on the page itself (Phase 3 step 2), then row/column placeholder with media.
 
 ## Hard constraints
 

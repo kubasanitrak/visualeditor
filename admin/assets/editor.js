@@ -5,6 +5,7 @@ import { api, config, el, icon, iconButton, fromHTML, toast, confirmDialog } fro
 import { openTray } from './js/tray.js';
 import { openPagePanel } from './js/page.js';
 import { openItemStyle, openSitePanel } from './js/style.js';
+import { openLayers, childItems } from './js/layers.js';
 
 const html = document.documentElement;
 const main = document.querySelector('.ve-main') || document.body;
@@ -54,6 +55,7 @@ const bar = el('div.ve-admin-ui.ve-admin-bar', { role: 'toolbar', 'aria-label': 
     toggleBtn,
     el('div.ve-admin-bar-tools', {},
         addBtn,
+        el('button.ve-admin-btn', { type: 'button', title: 'The page as a tree of items: select, drag to reorder', onclick: toggleLayers }, icon('layers'), el('span', {}, 'Layers')),
         el('button.ve-admin-btn', { type: 'button', onclick: () => openTray() }, icon('image'), el('span', {}, 'Media')),
         el('button.ve-admin-btn', { type: 'button', onclick: () => openPagePanel(pageId) }, icon('page'), el('span', {}, 'Page')),
         el('button.ve-admin-btn', { type: 'button', title: 'Whole site: colours, typography, header and menu style, navigation, header and footer', onclick: () => openSitePanel(pageId) }, icon('site'), el('span', {}, 'Site')),
@@ -297,6 +299,7 @@ function select(node) {
     selected = node && main.contains(node) ? node : null;
     selected?.setAttribute('data-ve-admin-selected', '');
     renderItembar();
+    document.dispatchEvent(new CustomEvent('ve-admin:select', { detail: selected }));
 }
 
 function formatButton(text, title, run) {
@@ -425,6 +428,32 @@ function replaceMedia(item) {
         onPick: m => queue(() => api('item.update', { body: { id: Number(item.dataset.veId), content: { media_id: m.id } } }))
             .then(data => replaceItem(item, data.html), () => {}),
     });
+}
+
+/**
+ * Move an item to position index among the children of parent (null = the page),
+ * counted without the item. The server checks and saves; then the page moves the
+ * element (children render directly inside their container).
+ */
+function moveItem(node, parent, index) {
+    const id = Number(node.dataset.veId);
+    return queue(() => api('item.move', { body: { id, parent_id: parent ? Number(parent.dataset.veId) : null, index } })).then(() => {
+        const box = parent || main;
+        const sibs = childItems(box).filter(n => n !== node);
+        if (sibs[index]) sibs[index].before(node);
+        else if (sibs.length) sibs.at(-1).after(node);
+        else box.append(node);
+        select(node);
+        schedule();
+    });
+}
+
+/* ---------- layers panel ---------- */
+
+let layers = null;
+function toggleLayers() {
+    if (layers?.box.isConnected) { layers.close(); layers = null; return; }
+    layers = openLayers({ main, selected: () => selected, select, move: moveItem });
 }
 
 /* ---------- style panel ---------- */

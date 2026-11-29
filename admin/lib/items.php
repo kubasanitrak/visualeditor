@@ -222,6 +222,53 @@ function ve_admin_duplicate(int $id): int
     return ve_admin_insert_at((int) $node['page_id'], $parentId, $id, $node);
 }
 
+/**
+ * Move an item (with everything inside it) to position $index among the
+ * children of $parentId (null = top level of its page), counted without the
+ * item itself. Content and styles stay as they are.
+ */
+function ve_admin_move(int $id, ?int $parentId, int $index): void
+{
+    $item = ve_admin_item($id);
+    $pageId = (int) $item['page_id'];
+    $parentType = 'root';
+    if ($parentId) {
+        $parent = ve_admin_item($parentId);
+        if ((int) $parent['page_id'] !== $pageId) {
+            ve_admin_fail('Items can only move within their page.');
+        }
+        for ($a = $parent; $a; $a = $a['parent_id'] ? ve_admin_item((int) $a['parent_id']) : null) {
+            if ((int) $a['id'] === $id) {
+                ve_admin_fail('A ' . ve_admin_type_label($item['type']) . ' cannot go inside itself.');
+            }
+        }
+        $parentType = $parent['type'];
+    }
+    if (!ve_admin_accepts($parentType, $item['type'])) {
+        ve_admin_fail($parentType === 'root'
+            ? 'Only sections can sit at the top level of a page.'
+            : 'A ' . ve_admin_type_label($item['type']) . ' cannot go inside a ' . ve_admin_type_label($parentType) . '.');
+    }
+    $oldParent = $item['parent_id'] ? (int) $item['parent_id'] : null;
+
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $ids = array_values(array_filter(array_map(fn($r) => (int) $r['id'], ve_admin_siblings($pageId, $parentId)), fn($i) => $i !== $id));
+        array_splice($ids, max(0, min($index, count($ids))), 0, [$id]);
+        foreach ($ids as $n => $sib) {
+            q('UPDATE items SET parent_id = ?, sort = ? WHERE id = ?', [$parentId, ($n + 1) * 10, $sib]);
+        }
+        if ($oldParent !== $parentId) {
+            ve_admin_resort($pageId, $oldParent);
+        }
+        $pdo->commit();
+    } catch (Throwable $ex) {
+        $pdo->rollBack();
+        throw $ex;
+    }
+}
+
 function ve_admin_delete(int $id): void
 {
     ve_admin_item($id);

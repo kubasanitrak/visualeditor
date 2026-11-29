@@ -282,6 +282,10 @@ try {
         case 'POST item.duplicate':
             ve_api_out(ve_api_placed(ve_admin_duplicate($id)));
 
+        case 'POST item.move':
+            ve_admin_move($id, !empty($in['parent_id']) ? (int) $in['parent_id'] : null, (int) ($in['index'] ?? 0));
+            ve_api_out(['ok' => true]);
+
         case 'POST item.delete':
             ve_admin_delete($id);
             ve_api_out(['ok' => true]);

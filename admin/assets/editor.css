@@ -159,6 +159,39 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 .ve-admin-drawer-body { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .ve-admin-dragging { outline: 3px dashed var(--ve-admin-accent); outline-offset: -6px; }
 
+/* ---------- layers panel ---------- */
+.ve-admin-layers-hint { font-size: 12px; }
+.ve-admin-layers-wrap { position: relative; margin: 0 -8px; }
+.ve-admin-layer {
+    display: flex; align-items: center; gap: 6px; height: 30px;
+    padding: 0 4px 0 calc(4px + var(--depth, 0) * 16px);
+    border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.ve-admin-layer:hover { background: var(--ve-admin-hover); }
+.ve-admin-layer[aria-selected="true"] { background: rgba(47, 91, 255, .12); }
+.ve-admin-layer:focus-visible { outline: 2px solid var(--ve-admin-accent); outline-offset: -2px; }
+.ve-admin-layer-toggle {
+    flex: none; width: 18px; height: 18px; padding: 0; margin: 0; border: 0;
+    background: none; color: var(--ve-admin-muted); cursor: pointer;
+}
+.ve-admin-layer-type { flex: none; font-weight: 600; }
+.ve-admin-layer-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ve-admin-muted); }
+.ve-admin-layer-grip { flex: none; color: var(--ve-admin-muted); opacity: .45; cursor: grab; touch-action: none; }
+.ve-admin-layer:hover .ve-admin-layer-grip { opacity: 1; }
+.ve-admin-layers-dragging, .ve-admin-layers-dragging * { cursor: grabbing !important; }
+.ve-admin-layers-dragging.ve-admin-layers-nodrop, .ve-admin-layers-dragging.ve-admin-layers-nodrop * { cursor: no-drop !important; }
+.ve-admin-layers-dragging .ve-admin-layer:hover { background: none; }
+.ve-admin-layer-moving { opacity: .35; }
+.ve-admin-layer-into, .ve-admin-layers-dragging .ve-admin-layer-into:hover { background: rgba(47, 91, 255, .12); box-shadow: inset 0 0 0 2px var(--ve-admin-accent); }
+.ve-admin-layers-line {
+    position: absolute; right: 4px; height: 2px; pointer-events: none;
+    left: calc(26px + var(--depth, 0) * 16px); background: var(--ve-admin-accent);
+}
+.ve-admin-layers-line::before {
+    content: ""; position: absolute; left: -6px; top: -3px; width: 8px; height: 8px;
+    border-radius: 50%; border: 2px solid var(--ve-admin-accent); background: var(--ve-admin-paper); box-sizing: border-box;
+}
+
 /* fields */
 .ve-admin-field { display: flex; flex-direction: column; gap: 6px; }
 .ve-admin-field > span { font-weight: 600; }
