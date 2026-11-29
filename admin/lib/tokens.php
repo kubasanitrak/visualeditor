@@ -511,6 +511,8 @@ function ve_tokens_plan(array $tokens): array
 
             // Dark mode: only palette colours have a dark value; anything else must equal the light value.
             if ($mode === 'dark' && $target[0] !== 'palette') {
+                // The same alias in both modes is fine ({color.text} resolves differently in dark mode, as it should).
+                if (isset($tokens['light'][$path]) && json_encode($tokens['light'][$path]['value']) === json_encode($token['value'])) continue;
                 $light = isset($tokens['light'][$path]) ? ve_tokens_resolve($tokens, 'light', $tokens['light'][$path]) : null;
                 if (!$light || json_encode($light['value']) !== json_encode($raw)) {
                     $warn($path, 'only palette colours can differ in dark mode; the dark value is not used.');
@@ -695,11 +697,23 @@ function ve_tokens_dim_out(string $v): ?array
     return $m[2] === 'rem' ? ['value' => round($n * 16, 3), 'unit' => 'px'] : ['value' => round($n, 4), 'unit' => $m[2]];
 }
 
-/** A colour setting as an alias of the palette ({color.accent}); transparent as #00000000. */
+/**
+ * A hex colour as a DTCG colour object (colorSpace, components, alpha, hex).
+ * Figma's variables import makes a colour variable only from this form; a plain
+ * hex string becomes a string variable.
+ */
+function ve_tokens_color_value(string $hex, float $alpha = 1.0): array
+{
+    $hex = ve_tokens_hex($hex) ?? '#000000';
+    $c = array_map(fn($i) => round(hexdec(substr($hex, $i, 2)) / 255, 4), [1, 3, 5]);
+    return ['colorSpace' => 'srgb', 'components' => $c, 'alpha' => $alpha, 'hex' => $hex];
+}
+
+/** A colour setting as an alias of the palette ({color.accent}); transparent as black with alpha 0. */
 function ve_tokens_color_out(?string $token): ?array
 {
     if ($token === null || $token === '') return null;
-    return ['$type' => 'color', '$value' => $token === 'transparent' ? '#00000000' : '{color.' . $token . '}'];
+    return ['$type' => 'color', '$value' => $token === 'transparent' ? ve_tokens_color_value('#000000', 0.0) : '{color.' . $token . '}'];
 }
 
 /** One free-value or choice token as DTCG. */
@@ -756,7 +770,7 @@ function ve_tokens_put(array &$tree, string $path, array $token): void
 
 /**
  * The site's current tokens as DTCG, in the names the import reads:
- * ['light' => tree, 'dark' => tree (palette colours that change in dark mode)].
+ * ['light' => tree, 'dark' => the same tree with the dark palette colours].
  * Lengths in px, text sizes as the desktop size, letter spacing in %, colours
  * of buttons, text styles and components as aliases of the palette.
  */
@@ -767,11 +781,11 @@ function ve_tokens_export(): array
     $values = ve_admin_theme_values($theme);
     $fonts = ve_fonts(ve_admin_setting('fonts') ?? []);
     $light = ['$description' => 'Visual Editor design tokens. Keep the names; change the values. Import: php admin/tools/import-tokens.php <file> --apply'];
-    $dark = [];
+    $darkColors = [];
 
     foreach ($ctx['palette'] as $token => $p) {
-        ve_tokens_put($light, "color/$token", ['$type' => 'color', '$value' => strtolower((string) $values['colors'][$token]['light']), '$description' => $p['label']]);
-        if (isset($p['dark'])) ve_tokens_put($dark, "color/$token", ['$type' => 'color', '$value' => strtolower((string) $values['colors'][$token]['dark'])]);
+        ve_tokens_put($light, "color/$token", ['$type' => 'color', '$value' => ve_tokens_color_value((string) $values['colors'][$token]['light']), '$description' => $p['label']]);
+        if (isset($p['dark'])) $darkColors[$token] = ve_tokens_color_value((string) $values['colors'][$token]['dark']);
     }
 
     $fontName = fn(string $id) => $fonts[$id]['family'] ?? ['sans' => 'sans-serif', 'serif' => 'serif', 'mono' => 'monospace'][$id] ?? 'sans-serif';
@@ -829,5 +843,10 @@ function ve_tokens_export(): array
             ve_tokens_put($light, "breakpoint/$name", ['$type' => 'dimension', '$value' => $d, '$description' => 'Compile-time: recompile the CSS after importing a change']);
         }
     }
+    // The dark file is the whole set (Figma's import wants every variable in every
+    // mode), with the dark palette values; everything else equals the light mode.
+    $dark = $light;
+    $dark['$description'] = 'Visual Editor design tokens, dark mode. Only the palette colours differ from the light mode.';
+    foreach ($darkColors as $token => $value) $dark['color'][$token]['$value'] = $value;
     return ['light' => $light, 'dark' => $dark];
 }

@@ -398,11 +398,14 @@ Start every design from the site's own tokens, so the names already match:
 /Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/import-tokens.php --export=site.tokens.json
 ```
 
-This writes `site.tokens.json` (everything, light values) and
-`site.tokens.dark.json` (the colours that change in dark mode), with the
-current values of this site and its installed header/menu/footer variants.
-Hand both to the designer. Load them into Figma variables with a plugin
-or import that reads W3C design tokens (DTCG) JSON, one file per mode.
+This writes `site.tokens.json` (light mode) and `site.tokens.dark.json`
+(the same set; only Background, Text and Muted differ), with the current
+values of this site and its installed header/menu/footer variants.
+Colours are written as DTCG colour objects (`colorSpace`, `components`,
+`hex`): Figma's variables import turns a plain hex string into a *string*
+variable that cannot fill a shape. Hand both files to the designer and
+import them into one collection, one file per mode (rename the modes
+Light and Dark).
 
 In Figma:
 
