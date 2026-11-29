@@ -556,13 +556,21 @@ convention.
   *Done (Nov 29, 2026): the starter file is generated, not drawn:
   `import-tokens.php --export=site.tokens.json` writes the site's current
   tokens (+ `.dark.json`) in the import's names; importing it unchanged
-  reports "No changes". Collections Theme (Light/Dark) and Tokens; text
-  sizes are desktop sizes and fluid styles keep scaling; defaults are
-  read from the compiled `site.css`. Convention in `docs/howto.md`.*
+  reports "No changes". One collection with Light/Dark modes (exporters
+  may write aliases across collections as variable IDs); text sizes are
+  desktop sizes and fluid styles keep scaling; defaults are read from the
+  compiled `site.css`. Convention in `docs/howto.md`.*
 
 **Gate:** importing a designer's Figma variables export restyles
 colours, typography, buttons and the installed header/navigation
-variants across the whole site.
+variants across the whole site. *Passed (Nov 29, 2026): the starter
+export round-tripped through Figma with no changes; a real Figma export
+with edited values, a new uploaded font and dark mode restyled the site.
+Fixed on the way: colours exported as DTCG colour objects (Figma made
+hex strings string variables), a full dark-mode file, lossy exporter
+numbers (`{value, unit: px}` for weights, line heights, durations;
+béziers as strings), em choices coming back as px, and a clear warning
+for aliases written as Figma variable IDs.*
 
 ### Phase 3: Layout & components
 

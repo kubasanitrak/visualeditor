@@ -1,0 +1,655 @@
+{
+    "$description": "Visual Editor design tokens. Keep the names; change the values. Import: php admin/tools/import-tokens.php <file> --apply",
+    "color": {
+        "bg": {
+            "$type": "color",
+            "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                    0.9647,
+                    0.9608,
+                    0.949
+                ],
+                "alpha": 1.0,
+                "hex": "#f6f5f2"
+            },
+            "$description": "Background"
+        },
+        "text": {
+            "$type": "color",
+            "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                    0.0863,
+                    0.0863,
+                    0.0863
+                ],
+                "alpha": 1.0,
+                "hex": "#161616"
+            },
+            "$description": "Text"
+        },
+        "muted": {
+            "$type": "color",
+            "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                    0.4196,
+                    0.4196,
+                    0.4196
+                ],
+                "alpha": 1.0,
+                "hex": "#6b6b6b"
+            },
+            "$description": "Muted text"
+        },
+        "accent": {
+            "$type": "color",
+            "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                    0.1843,
+                    0.3569,
+                    1.0
+                ],
+                "alpha": 1.0,
+                "hex": "#2f5bff"
+            },
+            "$description": "Accent"
+        },
+        "light": {
+            "$type": "color",
+            "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                    0.9647,
+                    0.9608,
+                    0.949
+                ],
+                "alpha": 1.0,
+                "hex": "#f6f5f2"
+            },
+            "$description": "Light"
+        },
+        "dark": {
+            "$type": "color",
+            "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                    0.0863,
+                    0.0863,
+                    0.0863
+                ],
+                "alpha": 1.0,
+                "hex": "#161616"
+            },
+            "$description": "Dark"
+        }
+    },
+    "font": {
+        "body": {
+            "$type": "fontFamily",
+            "$value": "sans-serif"
+        },
+        "display": {
+            "$type": "fontFamily",
+            "$value": "{font.body}"
+        }
+    },
+    "type": {
+        "display": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.display}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 128.0,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 600
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 0.95
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": -3.0,
+                    "unit": "%"
+                }
+            }
+        },
+        "h1": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.display}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 64.0,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 600
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.1
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            }
+        },
+        "h2": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.display}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 38.4,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 600
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.1
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            }
+        },
+        "h3": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.display}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 25.6,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 600
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.2
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            }
+        },
+        "h4": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.display}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 20.0,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 600
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.2
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            }
+        },
+        "h5": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.display}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 18.0,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 600
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.3
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            }
+        },
+        "h6": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.display}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 16.0,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 600
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.3
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            }
+        },
+        "lead": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.body}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 22.4,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 400
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.45
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            }
+        },
+        "body": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.body}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 16.0,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 400
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.55
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            },
+            "color": {
+                "$type": "color",
+                "$value": "{color.text}"
+            }
+        },
+        "small": {
+            "family": {
+                "$type": "fontFamily",
+                "$value": "{font.body}"
+            },
+            "size": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 14.0,
+                    "unit": "px"
+                }
+            },
+            "weight": {
+                "$type": "fontWeight",
+                "$value": 400
+            },
+            "line-height": {
+                "$type": "number",
+                "$value": 1.45
+            },
+            "letter-spacing": {
+                "$type": "dimension",
+                "$value": {
+                    "value": 0.0,
+                    "unit": "%"
+                }
+            }
+        }
+    },
+    "animation": {
+        "duration": {
+            "$type": "duration",
+            "$value": {
+                "value": 1100.0,
+                "unit": "ms"
+            },
+            "$description": "Animation speed"
+        }
+    },
+    "radius": {
+        "media": {
+            "$type": "dimension",
+            "$value": {
+                "value": 12.0,
+                "unit": "px"
+            },
+            "$description": "Image corners"
+        },
+        "input": {
+            "$type": "dimension",
+            "$value": {
+                "value": 6.0,
+                "unit": "px"
+            },
+            "$description": "Form field corners"
+        }
+    },
+    "button": {
+        "bg": {
+            "$type": "color",
+            "$value": "{color.text}",
+            "$description": "Buttons: Background"
+        },
+        "text": {
+            "$type": "color",
+            "$value": "{color.bg}",
+            "$description": "Buttons: Text"
+        },
+        "border": {
+            "$type": "color",
+            "$value": "{color.text}",
+            "$description": "Buttons: Border"
+        },
+        "hover-bg": {
+            "$type": "color",
+            "$value": "{color.accent}",
+            "$description": "Buttons: Background on hover"
+        },
+        "hover-text": {
+            "$type": "color",
+            "$value": "{color.light}",
+            "$description": "Buttons: Text on hover"
+        },
+        "focus": {
+            "$type": "color",
+            "$value": "{color.accent}",
+            "$description": "Buttons: Focus ring (keyboard)"
+        },
+        "border-width": {
+            "$type": "dimension",
+            "$value": {
+                "value": 1.0,
+                "unit": "px"
+            },
+            "$description": "Buttons: Border width"
+        },
+        "weight": {
+            "$type": "fontWeight",
+            "$value": 500,
+            "$description": "Buttons: Text weight"
+        },
+        "radius": {
+            "$type": "dimension",
+            "$value": {
+                "value": 999.0,
+                "unit": "px"
+            },
+            "$description": "Buttons: Corners"
+        }
+    },
+    "header": {
+        "bg": {
+            "$type": "color",
+            "$value": "{color.accent}",
+            "$description": "Header: Header background"
+        },
+        "color": {
+            "$type": "color",
+            "$value": "{color.text}",
+            "$description": "Header: Header text"
+        },
+        "pad-y": {
+            "$type": "dimension",
+            "$value": {
+                "value": 16.0,
+                "unit": "px"
+            },
+            "$description": "Header: Header height"
+        },
+        "h": {
+            "$type": "dimension",
+            "$value": {
+                "value": 32.0,
+                "unit": "px"
+            },
+            "$description": "Header: Logo size"
+        },
+        "blend": {
+            "$type": "string",
+            "$value": "screen",
+            "$description": "Header: Blend mode"
+        },
+        "duration": {
+            "$type": "duration",
+            "$value": {
+                "value": 450.0,
+                "unit": "ms"
+            },
+            "$description": "Header: Slide speed"
+        },
+        "ease": {
+            "$type": "cubicBezier",
+            "$value": [
+                0.2,
+                0.7,
+                0.2,
+                1.0
+            ],
+            "$description": "Header: Slide easing"
+        }
+    },
+    "menu-button": {
+        "color": {
+            "$type": "color",
+            "$value": "{color.text}",
+            "$description": "Menu button: Menu button colour"
+        },
+        "duration": {
+            "$type": "duration",
+            "$value": {
+                "value": 300.0,
+                "unit": "ms"
+            },
+            "$description": "Menu button: Menu button speed"
+        },
+        "ease": {
+            "$type": "cubicBezier",
+            "$value": [
+                0.25,
+                0.1,
+                0.25,
+                1
+            ],
+            "$description": "Menu button: Menu button easing"
+        },
+        "size": {
+            "$type": "dimension",
+            "$value": {
+                "value": 44.0,
+                "unit": "px"
+            },
+            "$description": "Menu button: Menu button size"
+        },
+        "focus": {
+            "$type": "color",
+            "$value": "{color.accent}",
+            "$description": "Menu button: Menu button focus ring"
+        }
+    },
+    "nav": {
+        "bg": {
+            "$type": "color",
+            "$value": "{color.bg}",
+            "$description": "Navigation: Menu panel background"
+        },
+        "color": {
+            "$type": "color",
+            "$value": "{color.accent}",
+            "$description": "Navigation: Menu panel text"
+        },
+        "duration": {
+            "$type": "duration",
+            "$value": {
+                "value": 450.0,
+                "unit": "ms"
+            },
+            "$description": "Navigation: Open speed"
+        },
+        "ease": {
+            "$type": "cubicBezier",
+            "$value": [
+                0.2,
+                0.7,
+                0.2,
+                1.0
+            ],
+            "$description": "Navigation: Open easing"
+        },
+        "stagger": {
+            "$type": "duration",
+            "$value": {
+                "value": 40.0,
+                "unit": "ms"
+            },
+            "$description": "Navigation: Delay between menu links"
+        },
+        "full-size": {
+            "$type": "dimension",
+            "$value": {
+                "value": 1.6,
+                "unit": "em"
+            },
+            "$description": "Navigation: Full-screen menu text size"
+        }
+    },
+    "footer": {
+        "bg": {
+            "$type": "color",
+            "$value": "{color.bg}",
+            "$description": "Footer: Footer background"
+        },
+        "color": {
+            "$type": "color",
+            "$value": "{color.muted}",
+            "$description": "Footer: Footer text"
+        },
+        "pad-y": {
+            "$type": "dimension",
+            "$value": {
+                "value": 40.0,
+                "unit": "px"
+            },
+            "$description": "Footer: Footer spacing"
+        },
+        "size": {
+            "$type": "dimension",
+            "$value": {
+                "value": 20.0,
+                "unit": "px"
+            },
+            "$description": "Footer: Social icon size"
+        }
+    },
+    "breakpoint": {
+        "mobile": {
+            "$type": "dimension",
+            "$value": {
+                "value": 640.0,
+                "unit": "px"
+            },
+            "$description": "Compile-time: recompile the CSS after importing a change"
+        },
+        "tablet": {
+            "$type": "dimension",
+            "$value": {
+                "value": 816.0,
+                "unit": "px"
+            },
+            "$description": "Compile-time: recompile the CSS after importing a change"
+        },
+        "wide": {
+            "$type": "dimension",
+            "$value": {
+                "value": 1440.0,
+                "unit": "px"
+            },
+            "$description": "Compile-time: recompile the CSS after importing a change"
+        }
+    }
+}
