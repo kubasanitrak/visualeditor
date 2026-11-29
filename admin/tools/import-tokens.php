@@ -6,6 +6,9 @@
  *   php admin/tools/import-tokens.php tokens.json              show what would change
  *   php admin/tools/import-tokens.php light.json dark.json     a file with "dark" in its name is the dark mode
  *   php admin/tools/import-tokens.php tokens.json --apply      write the changes
+ *   php admin/tools/import-tokens.php --export=site.tokens.json
+ *       write the site's current tokens (site.tokens.json + site.tokens.dark.json):
+ *       the starter file for a designer, in the names the import reads
  *
  * Use MAMP's PHP 8 (/Applications/MAMP/bin/php/php8.2.0/bin/php). Mapping
  * rules: admin/lib/tokens.php and docs/howto.md ("Importing design tokens").
@@ -26,9 +29,35 @@ foreach (['items', 'styles', 'chrome', 'fonts', 'tokens'] as $lib) {
 
 $args = array_slice($argv, 1);
 $apply = in_array('--apply', $args, true);
+
+foreach ($args as $a) {
+    if (!str_starts_with($a, '--export')) continue;
+    $out = substr($a, strlen('--export='));
+    if (!str_starts_with($a, '--export=') || $out === '' || !str_ends_with($out, '.json') || stripos(basename($out), 'dark') !== false) {
+        fwrite(STDERR, "Usage: php admin/tools/import-tokens.php --export=site.tokens.json (a .json name without \"dark\" in it)\n");
+        exit(1);
+    }
+    try {
+        $trees = ve_tokens_export();
+        $darkOut = substr($out, 0, -5) . '.dark.json';
+        $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION;
+        if (file_put_contents($out, json_encode($trees['light'], $flags) . "\n") === false
+            || file_put_contents($darkOut, json_encode($trees['dark'], $flags) . "\n") === false) {
+            throw new RuntimeException("Cannot write $out.");
+        }
+        $count = fn($tree) => array_sum(array_map('count', ve_tokens_flatten($tree, 'light')));
+        echo "Wrote $out ({$count($trees['light'])} tokens, light) and $darkOut ({$count($trees['dark'])} tokens, dark).\n";
+        exit(0);
+    } catch (Throwable $e) {
+        fwrite(STDERR, 'Error: ' . $e->getMessage() . "\n");
+        exit(1);
+    }
+}
+
 $files = array_values(array_filter($args, fn($a) => !str_starts_with($a, '--')));
 if (!$files || in_array('--help', $args, true) || in_array('-h', $args, true)) {
-    fwrite(STDERR, "Usage: php admin/tools/import-tokens.php tokens.json [dark.json] [--apply]\n");
+    fwrite(STDERR, "Usage: php admin/tools/import-tokens.php tokens.json [dark.json] [--apply]\n"
+        . "       php admin/tools/import-tokens.php --export=site.tokens.json\n");
     exit($files ? 0 : 1);
 }
 

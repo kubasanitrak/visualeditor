@@ -68,7 +68,8 @@ function ve_tokens_flatten(array $tree, string $mode, array $path = [], ?string 
         if ($key === '' || $key[0] === '$' || !is_array($child)) continue;
         $seg = ve_tokens_segment($key);
         if ($seg === '') continue;
-        if (preg_match('/^(light|dark)(-mode)?$/', $seg, $m)) {
+        // A group (not a token: the palette has colours named light and dark) named light / dark is a mode.
+        if (!array_key_exists('$value', $child) && preg_match('/^(light|dark)(-mode)?$/', $seg, $m)) {
             ve_tokens_flatten($child, $m[1], $path, $type, $out);
         } else {
             ve_tokens_flatten($child, $mode, [...$path, $seg], $type, $out);
@@ -155,7 +156,7 @@ function ve_tokens_dimension($v): ?array
 /**
  * A raw DTCG value as a CSS string for one kind of target, or null.
  *   length  dimension as given          rem     px -> rem (text sizes, breakpoints)
- *   line    unitless, % -> number       tracking  % -> em (Figma gives letter spacing in %)
+ *   line    number <= 4 as is, > 4 = px, % -> number   tracking  % -> em (Figma gives letter spacing in %)
  *   duration  number = ms               easing  [x1, y1, x2, y2] -> cubic-bezier()
  *   weight  number or a keyword         angle   number = deg
  *   number
@@ -170,7 +171,8 @@ function ve_tokens_css(string $kind, $v): ?string
             if ($kind === 'rem' && $d[1] === 'px') return ve_tokens_num($d[0] / 16) . 'rem';
             return ve_tokens_num($d[0]) . $d[1];
         case 'line':
-            if (is_numeric($v)) return ve_tokens_num((float) $v);
+            // A plain number up to 4 is a multiplier (1.5); above that it is px (Figma line heights).
+            if (is_numeric($v)) return (float) $v > 4 ? ve_tokens_num((float) $v) . 'px' : ve_tokens_num((float) $v);
             $d = ve_tokens_dimension($v);
             if (!$d) return null;
             return $d[1] === '%' ? ve_tokens_num($d[0] / 100) : ve_tokens_num($d[0]) . $d[1];
@@ -320,6 +322,99 @@ function ve_tokens_font($v, bool $roles, array $fonts): ?string
     return null;
 }
 
+/* ---------- defaults and comparing ---------- */
+
+/**
+ * The default custom properties from the compiled site.css (its top-level
+ * :root block), with var(--x) references followed: what the site shows
+ * when nothing is set. Text style defaults live in SCSS (_type.scss), so
+ * this is the one place PHP can read them.
+ */
+function ve_tokens_css_defaults(): array
+{
+    static $vars = null;
+    if ($vars !== null) return $vars;
+    $vars = [];
+    $css = preg_replace('#/\*.*?\*/#s', '', (string) @file_get_contents(dirname(__DIR__, 2) . '/site/css/site.css'));
+    // Plain :root blocks at the top level: the dark-mode ones are :root[data-theme] or sit right after "@media (...) {".
+    preg_match_all('/(?:^|[;}])\s*:root\s*\{([^}]*)\}/', $css, $blocks);
+    foreach ($blocks[1] as $block) {
+        foreach (explode(';', $block) as $decl) {
+            if (preg_match('/^\s*--([a-z0-9-]+)\s*:\s*(.+?)\s*$/s', $decl, $m)) $vars[$m[1]] = preg_replace('/\s+/', ' ', $m[2]);
+        }
+    }
+    return $vars;
+}
+
+/** A default custom property with whole-value var(--x) references followed (var(--fs-h1) -> clamp(...)). */
+function ve_tokens_css_default(string $name): ?string
+{
+    $vars = ve_tokens_css_defaults();
+    for ($i = 0; $i < 10 && isset($vars[$name]); $i++) {
+        if (!preg_match('/^var\(--([a-z0-9-]+)\)$/', $vars[$name], $m)) return $vars[$name];
+        $name = $m[1];
+    }
+    return null;
+}
+
+/**
+ * A text style's default in the editor's terms: family as a role (body /
+ * display), colour as a palette token (null = follows its container).
+ */
+function ve_tokens_type_default(string $style, string $prop): ?string
+{
+    $raw = ve_tokens_css_defaults()["type-$style-$prop"] ?? null;
+    if ($raw === null) return null;
+    if ($prop === 'family') return preg_match('/^var\(--font-([a-z0-9-]+)\)$/', $raw, $m) ? $m[1] : null;
+    if ($prop === 'color') return preg_match('/^var\(--color-([a-z0-9-]+)\)$/', $raw, $m) ? $m[1] : null;
+    return ve_tokens_css_default("type-$style-$prop");
+}
+
+/** Font roles when nothing is set: body = system sans, display = same as body. */
+const VE_TOKENS_FONT_DEFAULTS = ['body' => 'sans', 'display' => 'body'];
+
+const VE_TOKENS_EASINGS = [
+    'linear' => [0, 0, 1, 1], 'ease' => [0.25, 0.1, 0.25, 1], 'ease-in' => [0.42, 0, 1, 1],
+    'ease-out' => [0, 0, 0.58, 1], 'ease-in-out' => [0.42, 0, 0.58, 1],
+];
+
+/** Whether two CSS values are the same: 16px = 1rem, .45s = 450ms, 0 = normal (letter spacing), ease = its bezier. */
+function ve_tokens_same(?string $a, ?string $b): bool
+{
+    if ($a === $b) return true;
+    if ($a === null || $b === null) return false;
+    $px = fn($v) => $v === '0' ? 0.0 : (preg_match('/^(-?[\d.]+)(px|rem)$/', $v, $m) ? (float) $m[1] * ($m[2] === 'rem' ? 16 : 1) : null);
+    if (($x = $px($a)) !== null && ($y = $px($b)) !== null) return abs($x - $y) < 0.01;
+    $zero = fn($v) => in_array($v, ['normal', '0', '0em', '0px', '0rem'], true);
+    if ($zero($a) && $zero($b)) return true;
+    $ms = fn($v) => preg_match('/^([\d.]+)(ms|s)$/', $v, $m) ? (float) $m[1] * ($m[2] === 's' ? 1000 : 1) : null;
+    if (($x = $ms($a)) !== null && ($y = $ms($b)) !== null) return abs($x - $y) < 0.01;
+    $bez = function ($v) {
+        if (isset(VE_TOKENS_EASINGS[$v])) return VE_TOKENS_EASINGS[$v];
+        return preg_match('/^cubic-bezier\(([^)]+)\)$/', $v, $m) ? array_map('floatval', explode(',', $m[1])) : null;
+    };
+    if (($x = $bez($a)) && ($y = $bez($b)) && count($x) === 4 && count($y) === 4) {
+        return max(array_map(fn($i) => abs($x[$i] - $y[$i]), [0, 1, 2, 3])) < 0.001;
+    }
+    return false;
+}
+
+/**
+ * A text size for a style whose size is fluid (clamp(min rem, x vw, max rem)):
+ * Figma holds one size, the desktop one, so the clamp's maximum becomes the
+ * new size and the rest scales with it. The same size keeps the clamp as it is.
+ */
+function ve_tokens_fluid(string $new, ?string $current): string
+{
+    if (!$current || !preg_match('/^clamp\(\s*([\d.]+)rem\s*,\s*([\d.]+)vw\s*,\s*([\d.]+)rem\s*\)$/', $current, $m)
+        || !preg_match('/^([\d.]+)rem$/', $new, $n) || (float) $m[3] == 0) {
+        return $new;
+    }
+    $k = (float) $n[1] / (float) $m[3];
+    if (abs($k - 1) < 0.001) return $current;
+    return 'clamp(' . ve_tokens_num(round((float) $m[1] * $k, 3)) . 'rem, ' . ve_tokens_num(round((float) $m[2] * $k, 3)) . 'vw, ' . $n[1] . 'rem)';
+}
+
 /* ---------- plan and apply ---------- */
 
 /**
@@ -348,16 +443,23 @@ function ve_tokens_plan(array $tokens): array
         $seen[$key] = $to;
         $seen[$key . '#path'] = $path;
         unset($plan['changes'][$key]);
-        if ($from === $to) { $plan['unchanged']++; return; }
+        if (ve_tokens_same($from, $to)) { $plan['unchanged']++; return; }
         $plan['changes'][$key] = ['key' => $key, 'label' => $label, 'from' => $from ?? '(default)', 'to' => $to, 'path' => $path, 'set' => $set];
     };
     $warn = function (string $path, string $text) use (&$plan) { $plan['warnings'][] = "$path: $text"; };
 
     // A text style property: value -> stored value or null (with a warning).
-    $typeValue = function (string $prop, $raw, array $resolved, string $path) use ($ctx, $values, $fonts, $warn): ?string {
+    $typeValue = function (string $prop, $raw, array $resolved, string $path, ?string $current) use ($ctx, $fonts, $values, $warn): ?string {
+        // A family that points at font/body or font/display follows that role.
+        if ($prop === 'family') {
+            foreach ($resolved['via'] as $alias) {
+                $t = ve_tokens_target($alias, $ctx);
+                if ($t && $t[0] === 'font') return $t[1];
+            }
+        }
         $v = match ($prop) {
             'family' => ve_tokens_font($raw, true, $fonts),
-            'size'   => ve_tokens_css('rem', $raw),
+            'size'   => ($size = ve_tokens_css('rem', $raw)) === null ? null : ve_tokens_fluid($size, $current),
             'weight' => ve_tokens_css('weight', $raw),
             'line'   => ve_tokens_css('line', $raw),
             'tracking' => ve_tokens_css('tracking', $raw),
@@ -430,10 +532,12 @@ function ve_tokens_plan(array $tokens): array
                     break;
 
                 case 'font':
-                    $v = ve_tokens_font($raw, false, $fonts);
+                    // font/display pointing at font/body = the same font as the body text.
+                    $v = $target[1] === 'display' && in_array('font/body', array_map(fn($a) => implode('/', ve_tokens_target($a, $ctx) ?? []), $resolved['via']), true)
+                        ? 'body' : ve_tokens_font($raw, false, $fonts);
                     if ($v === null) { $warn($path, 'font “' . (is_array($raw) ? ($raw[0] ?? '') : (is_scalar($raw) ? $raw : '')) . '” is not uploaded. Upload its woff2 in Site > Typography, then import again.'); break; }
                     $add("font:{$target[1]}", 'Typography › ' . ($target[1] === 'body' ? 'Body font' : 'Headings font'),
-                        $theme['fonts'][$target[1]] ?? null, $v, $path, ['font', $target[1], $v]);
+                        $theme['fonts'][$target[1]] ?? VE_TOKENS_FONT_DEFAULTS[$target[1]], $v, $path, ['font', $target[1], $v]);
                     break;
 
                 case 'type':
@@ -452,11 +556,12 @@ function ve_tokens_plan(array $tokens): array
                     }
                     if (!$props) { $warn($path, 'not a text style (expected a typography token or type/<style>/<property>).'); break; }
                     foreach ($props as $prop => [$value, $r]) {
-                        $v = $typeValue($prop, $value, $r, $path);
+                        $current = $theme['type'][$style][$prop] ?? ve_tokens_type_default($style, $prop);
+                        $v = $typeValue($prop, $value, $r, $path, $current);
                         if ($v === null) continue;
                         $propLabel = ['family' => 'font', 'size' => 'size', 'weight' => 'weight', 'line' => 'line height', 'tracking' => 'letter spacing', 'color' => 'colour'][$prop];
                         $add("type:$style:$prop", "Typography › {$ctx['styles'][$style]} › $propLabel",
-                            $theme['type'][$style][$prop] ?? null, $v, $path, ['type', $style, $prop, $v]);
+                            $current, $v, $path, ['type', $style, $prop, $v]);
                     }
                     break;
 
@@ -555,4 +660,152 @@ function ve_tokens_apply(array $plan): bool
         file_put_contents($file, $scss);
     }
     return (bool) $bp;
+}
+
+/* ---------- export (starter file for Figma) ---------- */
+
+/** A CSS length as a DTCG dimension: rem -> px (Figma works in px), em and % as they are. */
+function ve_tokens_dim_out(string $v): ?array
+{
+    if ($v === '0') return ['value' => 0, 'unit' => 'px'];
+    if (!preg_match('/^(-?[\d.]+)(px|rem|em|%)$/', $v, $m)) return null;
+    $n = (float) $m[1];
+    return $m[2] === 'rem' ? ['value' => round($n * 16, 3), 'unit' => 'px'] : ['value' => round($n, 4), 'unit' => $m[2]];
+}
+
+/** A colour setting as an alias of the palette ({color.accent}); transparent as #00000000. */
+function ve_tokens_color_out(?string $token): ?array
+{
+    if ($token === null || $token === '') return null;
+    return ['$type' => 'color', '$value' => $token === 'transparent' ? '#00000000' : '{color.' . $token . '}'];
+}
+
+/** One free-value or choice token as DTCG. */
+function ve_tokens_value_out(string $type, string $v): ?array
+{
+    switch ($type) {
+        case 'length':
+            return ($d = ve_tokens_dim_out($v)) ? ['$type' => 'dimension', '$value' => $d] : null;
+        case 'duration':
+            if (!preg_match('/^([\d.]+)(ms|s)$/', $v, $m)) return null;
+            return ['$type' => 'duration', '$value' => ['value' => round((float) $m[1] * ($m[2] === 's' ? 1000 : 1), 3), 'unit' => 'ms']];
+        case 'easing':
+            if (isset(VE_TOKENS_EASINGS[$v])) return ['$type' => 'cubicBezier', '$value' => VE_TOKENS_EASINGS[$v]];
+            if (preg_match('/^cubic-bezier\(([^)]+)\)$/', $v, $m)) return ['$type' => 'cubicBezier', '$value' => array_map(fn($x) => (float) trim($x), explode(',', $m[1]))];
+            return null;
+        case 'angle':
+            return preg_match('/^(-?[\d.]+)deg$/', $v, $m) ? ['$type' => 'number', '$value' => (float) $m[1]] : null;
+        case 'number':
+            return is_numeric($v) ? ['$type' => 'number', '$value' => $v + 0] : null;
+    }
+    return ['$type' => 'string', '$value' => $v];
+}
+
+/** The path a theme option or component token is imported from (the reverse of ve_tokens_target()). */
+function ve_tokens_path_for(string $kind, string $var, ?string $family, array $ctx): string
+{
+    $candidates = [];
+    if ($kind === 'option') {
+        $alias = array_search($var, VE_TOKENS_OPTION_ALIASES, true);
+        if ($alias !== false && !in_array($alias, ['image-radius', 'input-radius'], true)) $candidates[] = preg_replace('/-/', '/', $alias, 1);
+        $candidates[] = preg_replace('/-/', '/', $var, 1);
+    } else {
+        if (str_starts_with($var, "$family-")) $candidates[] = $family . '/' . substr($var, strlen($family) + 1);
+        $candidates[] = $family . '/' . preg_replace('/^[a-z0-9]+-/', '', $var);
+        $candidates[] = $family . '/' . $var;
+    }
+    foreach ($candidates as $path) {
+        $t = ve_tokens_target($path, $ctx);
+        if ($t && $t[0] === $kind && $t[1] === $var) return $path;
+    }
+    return str_replace('-', '/', $var);
+}
+
+/** Put a token into a nested tree at a slash path. */
+function ve_tokens_put(array &$tree, string $path, array $token): void
+{
+    $node = &$tree;
+    foreach (explode('/', $path) as $seg) {
+        $node[$seg] ??= [];
+        $node = &$node[$seg];
+    }
+    $node = $token;
+}
+
+/**
+ * The site's current tokens as DTCG, in the names the import reads:
+ * ['light' => tree, 'dark' => tree (palette colours that change in dark mode)].
+ * Lengths in px, text sizes as the desktop size, letter spacing in %, colours
+ * of buttons, text styles and components as aliases of the palette.
+ */
+function ve_tokens_export(): array
+{
+    $ctx = ve_tokens_context();
+    $theme = ve_admin_theme();
+    $values = ve_admin_theme_values($theme);
+    $fonts = ve_fonts(ve_admin_setting('fonts') ?? []);
+    $light = ['$description' => 'Visual Editor design tokens. Keep the names; change the values. Import: php admin/tools/import-tokens.php <file> --apply'];
+    $dark = [];
+
+    foreach ($ctx['palette'] as $token => $p) {
+        ve_tokens_put($light, "color/$token", ['$type' => 'color', '$value' => strtolower((string) $values['colors'][$token]['light']), '$description' => $p['label']]);
+        if (isset($p['dark'])) ve_tokens_put($dark, "color/$token", ['$type' => 'color', '$value' => strtolower((string) $values['colors'][$token]['dark'])]);
+    }
+
+    $fontName = fn(string $id) => $fonts[$id]['family'] ?? ['sans' => 'sans-serif', 'serif' => 'serif', 'mono' => 'monospace'][$id] ?? 'sans-serif';
+    $body = $theme['fonts']['body'] ?? VE_TOKENS_FONT_DEFAULTS['body'];
+    $display = $theme['fonts']['display'] ?? VE_TOKENS_FONT_DEFAULTS['display'];
+    ve_tokens_put($light, 'font/body', ['$type' => 'fontFamily', '$value' => $fontName($body)]);
+    ve_tokens_put($light, 'font/display', ['$type' => 'fontFamily', '$value' => $display === 'body' ? '{font.body}' : $fontName($display)]);
+
+    foreach ($ctx['styles'] as $style => $label) {
+        $get = fn($prop) => $theme['type'][$style][$prop] ?? ve_tokens_type_default($style, $prop);
+        $family = $get('family');
+        if ($family) {
+            ve_tokens_put($light, "type/$style/family", ['$type' => 'fontFamily',
+                '$value' => in_array($family, ['body', 'display'], true) ? '{font.' . $family . '}' : $fontName($family)]);
+        }
+        $size = (string) $get('size');
+        if (preg_match('/^clamp\(.*,\s*([^,]+)\)$/', $size, $m)) $size = trim($m[1]); // desktop size
+        if ($d = ve_tokens_dim_out($size)) ve_tokens_put($light, "type/$style/size", ['$type' => 'dimension', '$value' => $d]);
+        if (is_numeric($w = $get('weight'))) ve_tokens_put($light, "type/$style/weight", ['$type' => 'fontWeight', '$value' => (int) $w]);
+        $line = (string) $get('line');
+        if (is_numeric($line)) ve_tokens_put($light, "type/$style/line-height", ['$type' => 'number', '$value' => $line + 0]);
+        elseif ($d = ve_tokens_dim_out($line)) ve_tokens_put($light, "type/$style/line-height", ['$type' => 'dimension', '$value' => $d]);
+        $track = (string) $get('tracking');
+        if (in_array($track, ['normal', '0'], true)) $track = '0em';
+        if (preg_match('/^(-?[\d.]+)em$/', $track, $m)) {
+            ve_tokens_put($light, "type/$style/letter-spacing", ['$type' => 'dimension', '$value' => ['value' => round((float) $m[1] * 100, 3), 'unit' => '%']]);
+        } elseif ($d = ve_tokens_dim_out($track)) {
+            ve_tokens_put($light, "type/$style/letter-spacing", ['$type' => 'dimension', '$value' => $d]);
+        }
+        if ($c = ve_tokens_color_out($get('color'))) ve_tokens_put($light, "type/$style/color", $c);
+    }
+
+    foreach ($ctx['options'] as $var => $o) {
+        $v = $values['options'][$var] ?? null;
+        if ($v === null || $v === '') continue;
+        $path = ve_tokens_path_for('option', $var, null, $ctx);
+        $out = ($o['type'] ?? '') === 'color' ? ve_tokens_color_out($v)
+            : ($var === 'button-weight' ? ['$type' => 'fontWeight', '$value' => (int) $v] : ve_tokens_value_out($o['type'] ?? 'string', (string) $v));
+        if ($out) ve_tokens_put($light, $path, $out + ['$description' => (isset($o['group']) ? $o['group'] . ': ' : '') . $o['label']]);
+    }
+
+    foreach (ve_components() as $family => $f) {
+        $state = ve_component_state($family);
+        foreach (ve_component_active($f, $state['variant'])['tokens'] as $t) {
+            $v = $state['tokens'][$t['var']] ?? $t['default'];
+            if ($v === null || $v === '') continue;
+            $out = $t['type'] === 'color' ? ve_tokens_color_out($v) : ve_tokens_value_out($t['type'], $v);
+            if ($out) ve_tokens_put($light, ve_tokens_path_for('component', $t['var'], $family, $ctx), $out + ['$description' => "{$f['label']}: {$t['label']}"]);
+        }
+    }
+
+    $bp = (string) @file_get_contents(ve_tokens_breakpoints_file());
+    foreach (VE_TOKENS_BREAKPOINTS as $name) {
+        if (preg_match('/^\$bp-' . $name . ':\s*([^;]+);/m', $bp, $m) && ($d = ve_tokens_dim_out(trim($m[1])))) {
+            ve_tokens_put($light, "breakpoint/$name", ['$type' => 'dimension', '$value' => $d, '$description' => 'Compile-time: recompile the CSS after importing a change']);
+        }
+    }
+    return ['light' => $light, 'dark' => $dark];
 }

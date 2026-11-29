@@ -16,7 +16,8 @@ Contents
 8. [Writing a new migration (developers)](#8-writing-a-new-migration-developers)
 9. [Compiling the CSS (developers)](#9-compiling-the-css-developers)
    and [choosing component variants](#choosing-component-variants-setup),
-   [importing design tokens](#importing-design-tokens)
+   [importing design tokens](#importing-design-tokens) and the
+   [Figma convention](#figma-convention-for-designers)
 10. [Removing the editor from a site](#10-removing-the-editor-from-a-site)
 11. [Troubleshooting](#11-troubleshooting)
 
@@ -382,6 +383,54 @@ a Figma collection name, is skipped):
   "Custom" in the Site panel; picking a choice there replaces them.
 - **Fonts** are not uploaded by the import: upload the woff2 files first
   (above), then import.
+
+### Figma convention (for designers)
+
+Start every design from the site's own tokens, so the names already match:
+
+```
+/Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/import-tokens.php --export=site.tokens.json
+```
+
+This writes `site.tokens.json` (everything, light values) and
+`site.tokens.dark.json` (the colours that change in dark mode), with the
+current values of this site and its installed header/menu/footer variants.
+Hand both to the designer. Load them into Figma variables with a plugin
+or import that reads W3C design tokens (DTCG) JSON, one file per mode.
+
+In Figma:
+
+- **Collection "Theme", modes Light and Dark:** the palette, `color/bg`,
+  `color/text`, `color/muted` (these three differ per mode), `color/accent`,
+  `color/light`, `color/dark` (the same in both modes). The site has
+  exactly these six colours; other colour names are ignored.
+- **Collection "Tokens", one mode:** everything else, named exactly as in
+  the starter file: `font/*`, `type/<style>/*`, `button/*`, `radius/*`,
+  `animation/duration`, `header/*`, `nav/*`, `menu-button/*`, `footer/*`,
+  `breakpoint/*`. The slashes are Figma's groups.
+- **Primitives** (a raw colour scale, spacing steps…) may live in their own
+  collection; alias them from the tokens above. Primitives themselves are
+  not imported.
+- **Colours** of buttons, text styles and the header/menu/footer must alias
+  a palette colour (`color/accent`), never a raw colour.
+- **Text styles:** create Display, H1–H6, Lead, Body and Small and bind
+  their font family, size, weight, line height and letter spacing to the
+  `type/<style>/*` variables. Sizes are the **desktop** size: on the site
+  the larger styles shrink fluidly on small screens, keeping the same
+  proportion. Line height is a multiplier (1.2; a number above 4 counts
+  as px), letter spacing is in % (as in Figma).
+- **Fonts:** `font/body` and `font/display` hold the family name. Upload
+  the woff2 files of those families to the site (Site → Typography) before
+  importing. Text styles point at `{font.display}` or `{font.body}`, not at
+  a family directly, so changing a font role restyles every text style
+  that uses it.
+- Tokens the site does not know (shadows, a spacing scale…) are listed as
+  "No matching setting" and skipped. Nothing breaks.
+
+Back from the designer, export the variables as DTCG JSON again (one file
+per mode; the dark one needs "dark" in its file name), then run the import
+**without** `--apply` and read the list before applying.
+Importing an unchanged starter file reports "No changes".
 
 ## 10. Removing the editor from a site
 

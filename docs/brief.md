@@ -550,9 +550,15 @@ convention.
   Site panel shows them as "Custom". Mapping rules in `docs/howto.md`.
   The admin upload with a preview is still to do.*
 
-- [ ] Starter Figma file convention: variable collections named like
+- [x] Starter Figma file convention: variable collections named like
   the tokens (`color/*`, `type/h1/*`, `button/*`, `header/*`), light and
   dark as modes, so the import maps 1:1. Document it in `docs/howto.md`.
+  *Done (Nov 29, 2026): the starter file is generated, not drawn:
+  `import-tokens.php --export=site.tokens.json` writes the site's current
+  tokens (+ `.dark.json`) in the import's names; importing it unchanged
+  reports "No changes". Collections Theme (Light/Dark) and Tokens; text
+  sizes are desktop sizes and fluid styles keep scaling; defaults are
+  read from the compiled `site.css`. Convention in `docs/howto.md`.*
 
 **Gate:** importing a designer's Figma variables export restyles
 colours, typography, buttons and the installed header/navigation
