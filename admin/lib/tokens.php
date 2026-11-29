@@ -126,12 +126,16 @@ function ve_tokens_find(array $tokens, string $mode, string $alias): ?string
     return count($hits) === 1 ? array_key_first($hits) : null;
 }
 
-/** A px length that equals one of the choices in rem (16px -> 1rem) becomes that choice, so the editor shows its chip. */
+/**
+ * A px length that equals one of the choices in rem or em at 16px (16px -> 1rem)
+ * becomes that choice, so the editor shows its chip. Figma has no em: a 1.6em
+ * choice goes to Figma as 25.6 and comes back as 25.6px.
+ */
 function ve_tokens_prefer_choice(string $value, array $choices): string
 {
     if (!preg_match('/^(-?[\d.]+)px$/', $value, $m)) return $value;
     foreach ($choices as $c) {
-        if (preg_match('/^(-?[\d.]+)rem$/', (string) $c['value'], $r) && abs((float) $r[1] * 16 - (float) $m[1]) < 0.001) return $c['value'];
+        if (preg_match('/^(-?[\d.]+)r?em$/', (string) $c['value'], $r) && abs((float) $r[1] * 16 - (float) $m[1]) < 0.01) return $c['value'];
     }
     return $value;
 }
@@ -156,13 +160,24 @@ function ve_tokens_dimension($v): ?array
 /**
  * A raw DTCG value as a CSS string for one kind of target, or null.
  *   length  dimension as given          rem     px -> rem (text sizes, breakpoints)
- *   line    number <= 4 as is, > 4 = px, % -> number   tracking  % -> em (Figma gives letter spacing in %)
+ *   line    number <= 4 as is, > 4 = px, % -> number   tracking  % (or a bare number) -> em (Figma gives letter spacing in %)
  *   duration  number = ms               easing  [x1, y1, x2, y2] -> cubic-bezier()
  *   weight  number or a keyword         angle   number = deg
  *   number
  */
 function ve_tokens_css(string $kind, $v): ?string
 {
+    // Figma has one number type: some exporters write every number variable as
+    // {value, unit: "px"}, weights and line heights included. Where px is not the
+    // value's own unit, read it as the bare number.
+    if (!in_array($kind, ['length', 'rem'], true) && is_array($v) && isset($v['value']) && is_numeric($v['value'])
+        && strtolower((string) ($v['unit'] ?? 'px')) === 'px') {
+        $v = (float) $v['value'];
+    }
+    // ...and a cubic bezier as the string "[0.2,0.7,0.2,1]".
+    if ($kind === 'easing' && is_string($v) && preg_match('/^\s*\[[^\]]*\]\s*$/', $v)) {
+        $v = json_decode($v, true) ?? $v;
+    }
     switch ($kind) {
         case 'length':
         case 'rem':
@@ -177,6 +192,7 @@ function ve_tokens_css(string $kind, $v): ?string
             if (!$d) return null;
             return $d[1] === '%' ? ve_tokens_num($d[0] / 100) : ve_tokens_num($d[0]) . $d[1];
         case 'tracking':
+            if (is_int($v) || is_float($v)) $v = ['value' => $v, 'unit' => '%']; // a bare number is % (as in Figma)
             $d = ve_tokens_dimension($v);
             if (!$d) return is_string($v) && strtolower(trim($v)) === 'normal' ? 'normal' : null;
             if ($d[0] == 0) return '0';
@@ -506,7 +522,12 @@ function ve_tokens_plan(array $tokens): array
                 continue;
             }
             $resolved = ve_tokens_resolve($tokens, $mode, $token);
-            if (!$resolved) { $warn($path, 'its alias ' . json_encode($token['value']) . ' points at no token.'); continue; }
+            if (!$resolved) {
+                $warn($path, is_string($token['value']) && str_starts_with($token['value'], '{VariableID:')
+                    ? 'its alias ' . $token['value'] . ' is a Figma variable ID, not a name: the exporter writes IDs for aliases to another collection. Keep the palette and the tokens in one collection (or use an exporter that writes names); the current value is kept.'
+                    : 'its alias ' . json_encode($token['value']) . ' points at no token.');
+                continue;
+            }
             $raw = $resolved['value'];
 
             // Dark mode: only palette colours have a dark value; anything else must equal the light value.

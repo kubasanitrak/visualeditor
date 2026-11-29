@@ -385,6 +385,13 @@ a Figma collection name, is skipped):
   converted to rem; line height in % becomes a number (150% -> 1.5),
   letter spacing in % becomes em (-2% -> -0.02em); a duration as a bare
   number is ms; `cubicBezier` arrays become `cubic-bezier()`.
+  Figma has one number type, so some exporters write every number as
+  `{value, unit: "px"}` and a bézier as the string `"[0.2,0.7,0.2,1]"`.
+  Where px is not the value's own unit (weight, line height, letter
+  spacing, duration, number, angle) the import reads that px as the bare
+  number: line height 0.95px is 0.95, letter spacing -3px is -3 %,
+  a duration 40px is 40ms. A px length that equals an em or rem choice
+  at 16px (25.6px = 1.6em) becomes that choice.
 - Values outside the editor's choices are kept exactly and show as
   "Custom" in the Site panel; picking a choice there replaces them.
 - **Fonts** are not uploaded by the import: upload the woff2 files first
@@ -409,17 +416,25 @@ Light and Dark).
 
 In Figma:
 
-- **Collection "Theme", modes Light and Dark:** the palette, `color/bg`,
-  `color/text`, `color/muted` (these three differ per mode), `color/accent`,
-  `color/light`, `color/dark` (the same in both modes). The site has
-  exactly these six colours; other colour names are ignored.
-- **Collection "Tokens", one mode:** everything else, named exactly as in
-  the starter file: `font/*`, `type/<style>/*`, `button/*`, `radius/*`,
-  `animation/duration`, `header/*`, `nav/*`, `menu-button/*`, `footer/*`,
-  `breakpoint/*`. The slashes are Figma's groups.
-- **Primitives** (a raw colour scale, spacing steps…) may live in their own
-  collection; alias them from the tokens above. Primitives themselves are
-  not imported.
+- **One collection, modes Light and Dark,** holding everything, named
+  exactly as in the starter file. The slashes are Figma's groups:
+  - **Palette:** `color/bg`, `color/text`, `color/muted` (these three differ
+    per mode), `color/accent`, `color/light`, `color/dark` (the same in both
+    modes). The site has exactly these six colours; other colour names are
+    ignored.
+  - **Everything else:** `font/*`, `type/<style>/*`, `button/*`, `radius/*`,
+    `animation/duration`, `header/*`, `nav/*`, `menu-button/*`, `footer/*`,
+    `breakpoint/*`.
+- **Why one collection:** Figma exporters may write an alias to a variable
+  in *another* collection as an internal ID (`{VariableID:5308:1071}`)
+  instead of its name. The import cannot resolve that, keeps the current
+  value and says so. Split the palette into its own collection only with
+  an exporter that writes names.
+- **Primitives** (a raw colour scale, spacing steps…) may be aliased from
+  the tokens above; primitives themselves are not imported. Keep them in
+  the same collection, or export them in the same run with an exporter
+  that writes alias names: an alias across collections written as an ID
+  is not resolved.
 - **Colours** of buttons, text styles and the header/menu/footer must alias
   a palette colour (`color/accent`), never a raw colour.
 - **Text styles:** create Display, H1–H6, Lead, Body and Small and bind
