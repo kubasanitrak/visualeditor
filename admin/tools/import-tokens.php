@@ -89,7 +89,7 @@ try {
     }
     if ($plan['unchanged']) echo "Unchanged: {$plan['unchanged']}\n";
     if ($plan['warnings']) {
-        echo "\nNot used, see why (" . count($plan['warnings']) . "):\n";
+        echo "\nCheck these (" . count($plan['warnings']) . "):\n";
         foreach ($plan['warnings'] as $wn) echo "  $wn\n";
     }
     if ($plan['ignored']) {

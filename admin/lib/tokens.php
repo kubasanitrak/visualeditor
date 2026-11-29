@@ -191,10 +191,15 @@ function ve_tokens_css(string $kind, $v): ?string
             }
             return is_string($v) ? $v : null;
         case 'weight':
-            $names = ['thin' => 100, 'hairline' => 100, 'extralight' => 200, 'extra-light' => 200, 'ultralight' => 200, 'light' => 300,
-                'normal' => 400, 'regular' => 400, 'book' => 400, 'medium' => 500, 'semibold' => 600, 'semi-bold' => 600, 'demibold' => 600,
-                'bold' => 700, 'extrabold' => 800, 'extra-bold' => 800, 'ultrabold' => 800, 'black' => 900, 'heavy' => 900];
-            if (is_string($v) && isset($names[strtolower(trim($v))])) return (string) $names[strtolower(trim($v))];
+            // Names as Figma writes font styles: "Semi Bold", "SemiBold", "semi-bold", "Bold Italic" (the italic is dropped).
+            $names = ['thin' => 100, 'hairline' => 100, 'extralight' => 200, 'ultralight' => 200, 'light' => 300,
+                'normal' => 400, 'regular' => 400, 'book' => 400, 'roman' => 400, 'medium' => 500, 'semibold' => 600, 'demibold' => 600,
+                'bold' => 700, 'extrabold' => 800, 'ultrabold' => 800, 'black' => 900, 'heavy' => 900];
+            if (is_string($v)) {
+                $key = preg_replace('/[\s_-]+/', '', preg_replace('/\b(italic|oblique)\b/i', '', strtolower(trim($v))));
+                if ($key === '') $key = 'regular'; // "Italic" alone = regular weight
+                if (isset($names[$key])) return (string) $names[$key];
+            }
             return is_numeric($v) ? (string) (int) round((float) $v) : null;
         case 'angle':
             return is_int($v) || is_float($v) ? ve_tokens_num((float) $v) . 'deg' : (is_string($v) ? $v : null);
@@ -289,11 +294,13 @@ function ve_tokens_target(string $path, array $ctx, bool $retry = true): ?array
 
 /**
  * A palette token for a colour target: the palette colour an alias points
- * at (color/accent), else the palette colour with the same light value,
+ * at (color/accent), else the palette colour with the same light value
+ * ($palette: token => #hex, the imported palette where the file sets it),
  * else 'transparent' for a fully transparent colour. Null when none fits.
  */
-function ve_tokens_palette_ref(array $resolved, array $ctx, array $current): ?string
+function ve_tokens_palette_ref(array $resolved, array $ctx, array $palette, ?string &$note = null): ?string
 {
+    $note = null;
     foreach ($resolved['via'] as $alias) {
         $t = ve_tokens_target($alias, $ctx);
         if ($t && $t[0] === 'palette') return $t[1];
@@ -301,10 +308,11 @@ function ve_tokens_palette_ref(array $resolved, array $ctx, array $current): ?st
     $hex = ve_tokens_hex($resolved['value'], $alpha);
     if ($hex === null) return null;
     if ($alpha === 0.0) return 'transparent';
-    foreach ($current as $token => $values) {
-        if (strtolower((string) $values['light']) === $hex) return $token;
+    $hits = array_keys(array_filter($palette, fn($h) => $h === $hex));
+    if (count($hits) > 1) {
+        $note = "$hex is the colour of several palette entries (" . implode(', ', $hits) . "); used {$hits[0]}. Alias the variable to the one you mean.";
     }
-    return null;
+    return $hits[0] ?? null;
 }
 
 /** A font id for a font name: body / display (roles, text styles only), a system stack or an uploaded family. */
@@ -448,8 +456,22 @@ function ve_tokens_plan(array $tokens): array
     };
     $warn = function (string $path, string $text) use (&$plan) { $plan['warnings'][] = "$path: $text"; };
 
+    // Plain hex colours (an export that resolved its aliases) are matched against the palette
+    // as it will be after this import: the file's light palette colours over the saved ones.
+    $paletteHex = array_map(fn($c) => strtolower((string) $c['light']), $values['colors']);
+    foreach ($tokens['light'] ?? [] as $path => $token) {
+        $t = ve_tokens_target($path, $ctx);
+        $r = $t && $t[0] === 'palette' ? ve_tokens_resolve($tokens, 'light', $token) : null;
+        if ($r && ($hex = ve_tokens_hex($r['value'])) !== null) $paletteHex[$t[1]] = $hex;
+    }
+    $paletteRef = function (array $resolved, string $path) use ($ctx, $paletteHex, $warn): ?string {
+        $token = ve_tokens_palette_ref($resolved, $ctx, $paletteHex, $note);
+        if ($note) $warn($path, $note);
+        return $token;
+    };
+
     // A text style property: value -> stored value or null (with a warning).
-    $typeValue = function (string $prop, $raw, array $resolved, string $path, ?string $current) use ($ctx, $fonts, $values, $warn): ?string {
+    $typeValue = function (string $prop, $raw, array $resolved, string $path, ?string $current) use ($ctx, $fonts, $paletteRef, $warn): ?string {
         // A family that points at font/body or font/display follows that role.
         if ($prop === 'family') {
             foreach ($resolved['via'] as $alias) {
@@ -463,7 +485,7 @@ function ve_tokens_plan(array $tokens): array
             'weight' => ve_tokens_css('weight', $raw),
             'line'   => ve_tokens_css('line', $raw),
             'tracking' => ve_tokens_css('tracking', $raw),
-            'color'  => ve_tokens_palette_ref($resolved, $ctx, $values['colors']),
+            'color'  => $paletteRef($resolved, $path),
         };
         if ($v === null || ($prop === 'color' && $v === 'transparent') || ve_type_value($prop, $v) === null) {
             $warn($path, match ($prop) {
@@ -518,7 +540,7 @@ function ve_tokens_plan(array $tokens): array
                     $label = 'Site style › ' . (isset($o['group']) ? $o['group'] . ' › ' : '') . $o['label'];
                     $current = $values['options'][$o['var']] ?? null;
                     if (($o['type'] ?? '') === 'color') {
-                        $v = ve_tokens_palette_ref($resolved, $ctx, $values['colors']);
+                        $v = $paletteRef($resolved, $path);
                         if ($v === null) { $warn($path, 'the colour is not one of the palette colours; point it at a color/… variable.'); break; }
                     } elseif (in_array($o['type'] ?? '', VE_TOKEN_TYPES, true)) {
                         $v = ve_token_value($o['type'], ve_tokens_css($o['type'], $raw) ?? '');
@@ -569,7 +591,7 @@ function ve_tokens_plan(array $tokens): array
                     $t = $ctx['tokens'][$target[1]];
                     $current = $components[$t['family']]['tokens'][$t['var']] ?? $t['default'];
                     if ($t['type'] === 'color') {
-                        $v = ve_tokens_palette_ref($resolved, $ctx, $values['colors']);
+                        $v = $paletteRef($resolved, $path);
                         if ($v === null) { $warn($path, 'the colour is not one of the palette colours; point it at a color/… variable.'); break; }
                     } else {
                         $css = $t['type'] === 'choice' ? (is_scalar($raw) ? (string) $raw : null) : ve_tokens_css($t['type'], $raw);

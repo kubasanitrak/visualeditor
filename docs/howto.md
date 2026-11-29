@@ -350,8 +350,8 @@ section 7 to move them).
 ```
 
 Without `--apply` it only lists what would change (old -> new, with the
-token path), the tokens it could not use and why, and the tokens that
-match no setting. Run it again with `--apply` to write. Importing the
+token path), what to check (tokens it could not use and why, or a guess
+it made), and the tokens that match no setting. Run it again with `--apply` to write. Importing the
 same file twice changes nothing the second time.
 
 How tokens are matched (names are case-insensitive; spaces and
@@ -371,8 +371,14 @@ a Figma collection name, is skipped):
   Only the palette colours Background, Text and Muted have a dark value;
   other tokens use their light value.
 - **Colours** of buttons, text styles and components must be palette
-  colours: alias them (`{color.accent}`) or use the exact hex of a
-  palette colour. Transparency is not supported in the palette.
+  colours: alias them (`{color.accent}`, best) or use the exact hex of a
+  palette colour, as it is after this import (an export that resolved its
+  aliases still works when the designer changed the palette). When two
+  palette colours share a hex (the default Background and Light do), the
+  first is used and the import says so: alias the variable instead.
+  Transparency is not supported in the palette.
+- **Font weights** are numbers (600) or Figma style names ("Semi Bold",
+  "ExtraBold", "Bold Italic": the italic is ignored).
 - **Aliases** (`{group.token}`) are followed, also into primitives the
   site does not use directly.
 - **Units:** a bare number is px. Text sizes and breakpoints in px are
