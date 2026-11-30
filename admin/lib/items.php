@@ -228,7 +228,11 @@ function ve_admin_duplicate(int $id): int
 {
     $node = ve_admin_subtree($id);
     $parentId = $node['parent_id'] ? (int) $node['parent_id'] : null;
-    return ve_admin_insert_at((int) $node['page_id'], $parentId, $id, $node);
+    $newId = ve_admin_insert_at((int) $node['page_id'], $parentId, $id, $node);
+    if ($node['component_id']) {
+        q('UPDATE items SET component_id = ? WHERE id = ?', [$node['component_id'], $newId]); // a copy of a copy is linked too
+    }
+    return $newId;
 }
 
 /**
@@ -252,6 +256,9 @@ function ve_admin_move(int $id, ?int $parentId, int $index): void
             }
         }
         $parentType = $parent['type'];
+    }
+    if ($parentId && ve_admin_instance_root($parentId) && ve_admin_has_instance(ve_admin_subtree($id))) {
+        ve_admin_fail('A reusable component cannot go inside another one.');
     }
     if (!ve_admin_accepts($parentType, $item['type'])) {
         ve_admin_fail($parentType === 'root'

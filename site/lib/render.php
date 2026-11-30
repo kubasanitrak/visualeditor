@@ -187,15 +187,19 @@ function ve_render_item(array $item): string
     }
     if (!empty($s['width']))  $style[] = '--item-width:' . preg_replace('/[^a-z0-9.%]/', '', $s['width']);
 
+    // A copy of a reusable component (admin feature): only marked, it renders like any item.
+    $instance = !empty($item['component_id']) ? sprintf(' data-ve-instance="%d"', $item['component_id']) : '';
+
     return ve_template('items/' . $type, [
         'item'     => $item,
         'content'  => $item['content'],
         'children' => $children,
         // Shared attributes: the editor (when present) finds items by data-ve-id.
         'attrs'    => sprintf(
-            'data-ve-id="%d" data-ve-type="%s" class="ve-%s %s"%s',
+            'data-ve-id="%d" data-ve-type="%s"%s class="ve-%s %s"%s',
             $item['id'],
             e($type),
+            $instance,
             e($type),
             e(ve_classes($classes)),
             $style ? ' style="' . e(implode(';', $style)) . '"' : ''
