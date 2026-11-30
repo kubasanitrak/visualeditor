@@ -599,7 +599,16 @@ header/footer.
   through an overlay header. Move up/down (left/right for columns)
   buttons in the item bar.*
 
-- [ ] Add row/column placeholder → pick media from dropdown → set params
+- [x] Add row/column placeholder → pick media from dropdown → set params.
+  *Done (Nov 30, 2026): presets "Row, 2 / 3 empty columns" and "Column";
+  in edit mode an empty section or column shows "Image or video" (a
+  dropdown of the uploaded media with an Upload tile; the pick fills the
+  container) and "Add…", an empty row "Add a column", an image or video
+  without a file "Choose image / video". Then a small popover sets
+  width, aspect ratio and animation (the manifest groups; More styles
+  opens the Style panel). The slots are editor UI, never saved. API
+  `item.add` takes `media_id`. "Tray first" (drop a thumbnail from the
+  tray onto the page) is not done yet.*
 
 - [ ] Reusable components (master/instance) + unlink instance
 

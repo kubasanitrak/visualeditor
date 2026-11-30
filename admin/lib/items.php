@@ -197,7 +197,8 @@ function ve_admin_insert_at(int $pageId, ?int $parentId, ?int $afterId, array $t
     }
 }
 
-function ve_admin_add_component(int $pageId, ?int $refId, string $componentId): int
+/** Add a preset next to / inside $refId. $mediaId fills an image or video preset with that file (it must be the same kind). */
+function ve_admin_add_component(int $pageId, ?int $refId, string $componentId, ?int $mediaId = null): int
 {
     $component = null;
     foreach (ve_admin_components() as $c) {
@@ -210,6 +211,14 @@ function ve_admin_add_component(int $pageId, ?int $refId, string $componentId): 
     }
     if (!q('SELECT id FROM pages WHERE id = ?', [$pageId])->fetchColumn()) {
         ve_admin_fail('Page not found.', 404);
+    }
+    if ($mediaId) {
+        $type = $component['tree']['type'];
+        $kind = q('SELECT kind FROM media WHERE id = ?', [$mediaId])->fetchColumn();
+        if (!in_array($type, ['image', 'video'], true) || $kind !== $type) {
+            ve_admin_fail('That file cannot go into a ' . ve_admin_type_label($type) . '.');
+        }
+        $component['tree']['content'] = ['media_id' => $mediaId] + (is_array($component['tree']['content'] ?? null) ? $component['tree']['content'] : []);
     }
     [$parentId, $afterId] = ve_admin_place($pageId, $refId, $component['tree']['type']);
     return ve_admin_insert_at($pageId, $parentId, $afterId, $component['tree']);

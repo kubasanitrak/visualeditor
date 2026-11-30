@@ -7,6 +7,7 @@ import { openPagePanel } from './js/page.js';
 import { openItemStyle, openSitePanel } from './js/style.js';
 import { openLayers, childItems } from './js/layers.js';
 import { startDrag } from './js/dragmove.js';
+import { mediaPicker, mediaSettings } from './js/mediapick.js';
 
 const html = document.documentElement;
 const main = document.querySelector('.ve-main') || document.body;
@@ -83,6 +84,7 @@ function setEditing(on) {
         enhance(main);
         reveal(main);
         enhanceChrome();
+        refreshSlots();
     } else {
         document.activeElement?.blur?.();
         select(null);
@@ -125,6 +127,7 @@ function teardown(scope) {
         delete n.dataset.veAdminPlaceholder;
     });
     scope.querySelectorAll('figcaption.ve-admin-ghost').forEach(n => n.remove());
+    scope.querySelectorAll('.ve-admin-slot').forEach(n => n.remove());
 }
 
 /** New or re-rendered items are not watched by site.js, so show their animated state at once. */
@@ -276,7 +279,8 @@ main.addEventListener('dblclick', e => {
 });
 
 document.addEventListener('click', e => {
-    if (editing && !e.target.closest('.ve-admin-ui, .ve-main, dialog')) select(null);
+    // A target no longer in the page was editor UI that re-rendered on this click (a chip), not a click outside.
+    if (editing && e.target.isConnected && !e.target.closest('.ve-admin-ui, .ve-main, dialog')) select(null);
 });
 
 document.addEventListener('keydown', e => {
@@ -309,7 +313,7 @@ function formatButton(text, title, run) {
 }
 
 function renderItembar() {
-    closeMenu();
+    if (!menu || menu._keepFor !== selected?.dataset.veId) closeMenu(); // the quick settings stay while their item re-renders
     if (!selected) { itembar.hidden = true; return; }
     const type = selected.dataset.veType;
     const parent = selected.parentElement.closest('[data-ve-id]');
@@ -479,6 +483,108 @@ function toggleLayers() {
     layers = openLayers({ main, selected: () => selected, select, move: moveItem });
 }
 
+/* ---------- empty containers and media placeholders (editor only) ----------
+   An empty section or column shows "Image or video" (the uploaded media in a
+   dropdown; the pick fills the container) and "Add…"; an empty row offers a
+   column; an image or video without a file offers to choose one. The slots are
+   editor UI inside the page (.ve-admin-ui), never saved. */
+
+const CONTAINER_SEL = '[data-ve-type=section], [data-ve-type=row], [data-ve-type=col]';
+
+function slotButton(iconName, text, onclick, primary = false) {
+    return el('button.ve-admin-btn' + (primary ? '.ve-admin-btn-primary' : ''), {
+        type: 'button',
+        onclick: e => { e.stopPropagation(); onclick(e.currentTarget); }, // not a click on the container
+    }, icon(iconName), el('span', {}, text));
+}
+
+function containerSlot(c) {
+    const slot = el('div.ve-admin-ui.ve-admin-slot');
+    if (c.dataset.veType === 'row') {
+        slot.append(slotButton('plus', 'Add a column', () => addInto(c, 'column')));
+    } else {
+        slot.append(
+            slotButton('image', 'Image or video', b => openPicker(b, { onPick: m => addInto(c, m.kind, m) }), true),
+            slotButton('plus', 'Add…', b => { select(c); openAddMenu(b); }),
+        );
+    }
+    return slot;
+}
+
+function placeholderSlot(item) {
+    const kind = item.dataset.veType;
+    return el('div.ve-admin-ui.ve-admin-slot.ve-admin-slot-media', {},
+        slotButton(kind, kind === 'video' ? 'Choose video' : 'Choose image', b => openPicker(b, { kind, onPick: m => fillMedia(item, m) }), true));
+}
+
+/** Keep the slots in step with the page: add them to empty containers, drop them once something is inside. */
+function refreshSlots() {
+    if (!editing) return;
+    for (const c of main.querySelectorAll(CONTAINER_SEL)) {
+        const slot = c.querySelector(':scope > .ve-admin-slot');
+        const empty = !childItems(c).length;
+        if (empty && !slot) c.append(containerSlot(c));
+        else if (!empty && slot) slot.remove();
+    }
+    for (const ph of main.querySelectorAll('[data-ve-type=image] .ve-placeholder, [data-ve-type=video] .ve-placeholder')) {
+        if (!ph.querySelector('.ve-admin-slot')) ph.append(placeholderSlot(ph.closest('[data-ve-id]')));
+    }
+}
+new MutationObserver(() => { cancelAnimationFrame(refreshSlots.raf); refreshSlots.raf = requestAnimationFrame(refreshSlots); })
+    .observe(main, { childList: true, subtree: true });
+
+function openPicker(anchor, { kind = null, onPick }) {
+    openPopover(anchor, mediaPicker({
+        kind,
+        onPick: m => { closeMenu(); onPick(m); },
+        onTray: () => { closeMenu(); openTray({ pick: kind || undefined, onPick }); },
+    }), 've-admin-pick-menu');
+}
+
+/** Add a preset inside container c (a media preset filled with m). */
+function addInto(c, component, m = null) {
+    queue(() => api('item.add', { body: { page_id: pageId, ref_id: Number(c.dataset.veId), component, media_id: m?.id } }))
+        .then(placed => {
+            insertPlaced(placed);
+            if (m) openMediaSettings(find(placed.id));
+        }, () => {});
+}
+
+/** Put a file into an image or video placeholder item. */
+function fillMedia(item, m) {
+    queue(() => api('item.update', { body: { id: Number(item.dataset.veId), content: { media_id: m.id } } }))
+        .then(data => {
+            replaceItem(item, data.html);
+            const node = find(item.dataset.veId);
+            select(node);
+            openMediaSettings(node);
+        }, () => {});
+}
+
+/** The quick settings popover (width, ratio, animation) under the item bar of a placed image or video. */
+async function openMediaSettings(node) {
+    if (!node) return;
+    const id = Number(node.dataset.veId);
+    let item;
+    try { item = (await api('item.get', { params: { id } })).item; } catch (e) { toast(e.message, 'error'); return; }
+    const body = await mediaSettings({
+        item,
+        onChange: classes => queue(() => api('item.style', { body: { id, classes } })).then(r => {
+            const current = find(id);
+            const anim = c => c.split(/\s+/).filter(x => /^(anim|delay)-/.test(x)).join(' ');
+            const replay = anim(r.item.classes) !== anim(current?.className || '');
+            if (current) { replaceItem(current, r.html); if (replay) previewAnimation(find(id)); }
+            if (menu) positionMenu();
+            return r.item.classes;
+        }),
+        onMore: () => { closeMenu(); openStyle(find(id)); },
+        onDone: () => closeMenu(),
+    });
+    if (selected !== find(id)) return; // the owner moved on
+    openPopover(itembar, body, 've-admin-quick-menu');
+    menu._keepFor = String(id);
+}
+
 /* ---------- style panel ---------- */
 
 function openStyle(item) {
@@ -640,6 +746,17 @@ function positionMenu() {
     const top = below ? r.bottom + 6 : Math.max(8, r.top - h - 6);
     const left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
     menu.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+}
+
+/** Show content in the popover slot, under (or above) anchor. */
+function openPopover(anchor, content, extra = '') {
+    closeMenu();
+    menuAnchor = anchor;
+    menu = el('div.ve-admin-ui.ve-admin-menu' + (extra ? '.' + extra : ''), {}, content);
+    menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } });
+    document.body.append(menu);
+    positionMenu();
+    menu.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
 }
 
 function closeMenu() {

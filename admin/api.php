@@ -276,7 +276,8 @@ try {
             ve_api_out(['html' => ve_admin_render($id)]);
 
         case 'POST item.add':
-            $newId = ve_admin_add_component((int) ($in['page_id'] ?? 0), !empty($in['ref_id']) ? (int) $in['ref_id'] : null, (string) ($in['component'] ?? ''));
+            $newId = ve_admin_add_component((int) ($in['page_id'] ?? 0), !empty($in['ref_id']) ? (int) $in['ref_id'] : null, (string) ($in['component'] ?? ''),
+                !empty($in['media_id']) ? (int) $in['media_id'] : null);
             ve_api_out(ve_api_placed($newId));
 
         case 'POST item.duplicate':

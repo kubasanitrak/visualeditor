@@ -159,6 +159,40 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 .ve-admin-drawer-body { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .ve-admin-dragging { outline: 3px dashed var(--ve-admin-accent); outline-offset: -6px; }
 
+/* ---------- empty containers and media placeholders ---------- */
+.ve-admin-slot {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    min-height: 120px; padding: 16px;
+    border: 1px dashed var(--ve-admin-accent); border-radius: 6px; background: rgba(47, 91, 255, .06);
+}
+.ve-admin-slot .ve-admin-btn { background: var(--ve-admin-paper); color: var(--ve-admin-ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.ve-admin-slot .ve-admin-btn-primary { background: var(--ve-admin-accent); color: #fff; }
+.ve-admin-slot-media { min-height: 0; padding: 0; border: 0; background: none; }
+.ve-admin-editing .ve-placeholder { align-content: center; gap: 12px; } /* the label and its Choose button, centred together */
+.ve-admin-dragmode .ve-admin-slot { pointer-events: none; }
+
+/* media dropdown */
+.ve-admin-pick-menu { width: min(340px, calc(100vw - 16px)); }
+.ve-admin-pick-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    max-height: 264px; overflow: auto; padding: 2px 4px 8px;
+}
+.ve-admin-pick-tile {
+    position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; margin: 0;
+    border: 0; border-radius: 6px; overflow: hidden; background: #f0f0f0; cursor: pointer; color: var(--ve-admin-muted);
+}
+.ve-admin-pick-tile img, .ve-admin-pick-tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ve-admin-pick-tile:hover, .ve-admin-pick-tile:focus-visible { outline: 2px solid var(--ve-admin-accent); outline-offset: -2px; }
+.ve-admin-pick-upload { display: flex; flex-direction: column; gap: 4px; font-size: 12px !important; }
+.ve-admin-pick-upload span { font-size: 12px; }
+
+/* quick settings after placing media */
+.ve-admin-quick-menu { width: min(360px, calc(100vw - 16px)); }
+.ve-admin-quick-form { display: flex; flex-direction: column; gap: 4px; padding: 0 4px 6px; }
+.ve-admin-quick { display: flex; flex-direction: column; gap: 10px; padding: 0 4px; }
+.ve-admin-quick-group { display: flex; flex-direction: column; gap: 4px; }
+.ve-admin-quick-label { font-weight: 600; }
+
 /* ---------- drag on the page ---------- */
 .ve-admin-grip { cursor: grab; touch-action: none; }
 .ve-admin-dragmode, .ve-admin-dragmode * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }

@@ -28,6 +28,21 @@
       "tree": { "type": "video", "content": { "controls": true }, "classes": "ratio-16-9" }
     },
     {
+      "id": "row-2",
+      "label": "Row, 2 empty columns",
+      "tree": { "type": "row", "classes": "cols-2 gap-l", "children": [ { "type": "col" }, { "type": "col" } ] }
+    },
+    {
+      "id": "row-3",
+      "label": "Row, 3 empty columns",
+      "tree": { "type": "row", "classes": "cols-3", "children": [ { "type": "col" }, { "type": "col" }, { "type": "col" } ] }
+    },
+    {
+      "id": "column",
+      "label": "Column",
+      "tree": { "type": "col" }
+    },
+    {
       "id": "image-text",
       "label": "Image + text",
       "tree": {
