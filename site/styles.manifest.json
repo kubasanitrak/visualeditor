@@ -46,6 +46,27 @@
       ]
     },
     {
+      "id": "stack",
+      "label": "On small screens",
+      "applies": ["row"],
+      "exclusive": true,
+      "none": "Stack when narrow",
+      "classes": [
+        { "class": "stack-early", "label": "Stack sooner" },
+        { "class": "stack-never", "label": "Keep columns" }
+      ]
+    },
+    {
+      "id": "stack-order",
+      "label": "Order when stacked",
+      "applies": ["row"],
+      "exclusive": true,
+      "none": "As they are",
+      "classes": [
+        { "class": "stack-reverse", "label": "Last column first" }
+      ]
+    },
+    {
       "id": "span",
       "label": "Column span",
       "applies": ["col"],
@@ -161,6 +182,17 @@
       "classes": [
         { "class": "pos-sticky", "label": "Sticky" },
         { "class": "pos-fixed-top", "label": "Fixed top" }
+      ]
+    },
+    {
+      "id": "visibility",
+      "label": "Show on",
+      "applies": ["section", "row", "col", "heading", "text", "image", "video", "button"],
+      "exclusive": true,
+      "none": "All screens",
+      "classes": [
+        { "class": "hide-small", "label": "Larger screens only" },
+        { "class": "only-small", "label": "Small screens only" }
       ]
     },
     {

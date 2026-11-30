@@ -638,8 +638,19 @@ header/footer.
   runs again on a `ve:refresh` event, which the editor sends after
   changes.*
 
-- [ ] Container queries for responsive modules (the preview at
-  breakpoints moved to "Later")
+- [x] Container queries for responsive modules (the preview at
+  breakpoints moved to "Later").
+  *Done (Nov 30, 2026): sections and columns are named containers
+  (`section`, `col`). Rows collapse by their section's width (720px: 3–4
+  columns become 2; 480px: one column), anything inside a column by the
+  column's width (1/3–2/3 widths go full below 480px, captions shrink).
+  New row styles "On small screens": Stack when narrow (default), Stack
+  sooner, Keep columns; "Order when stacked": Last column first. Every
+  item: "Show on" All screens / Larger screens only / Small screens only
+  (screen size `$bp-mobile`; while editing such items stay visible,
+  faded and hatched). Container widths are SCSS variables in
+  `_library.scss`. Type sizes stay viewport-fluid (the token importer
+  rescales their `vw` clamp).*
 
 - [ ] Free-form header/footer layouts built from reusable components
   (beyond the fixed templates of Phase 2b)

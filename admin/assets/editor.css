@@ -163,6 +163,18 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 /* a wipe's mask would hide the selection outline; parallax and the reveal stay still (site.js) */
 .ve-admin-editing .anim-wipe-up.is-visible:not(.ve-admin-anim-preview) { mask-image: none; }
 
+/* ---------- responsive: items hidden at this screen size ----------
+   The site hides .hide-small / .only-small only outside edit mode; here they stay
+   selectable, faded with a hatch. 640px = $bp-mobile (40rem) in site/scss/core/settings/_breakpoints.scss. */
+@media (max-width: 39.999rem) {
+    .ve-admin-editing :where(.hide-small) { opacity: .45; outline: 1px dashed var(--ve-admin-muted, #888); outline-offset: -1px;
+        background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0, 0, 0, .06) 8px 9px); }
+}
+@media (min-width: 40rem) {
+    .ve-admin-editing :where(.only-small) { opacity: .45; outline: 1px dashed var(--ve-admin-muted, #888); outline-offset: -1px;
+        background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0, 0, 0, .06) 8px 9px); }
+}
+
 /* ---------- reusable components ---------- */
 :root { --ve-admin-reusable: #8a3ffc; }
 .ve-admin-editing [data-ve-instance][data-ve-admin-hover],

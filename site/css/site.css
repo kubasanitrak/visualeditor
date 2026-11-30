@@ -815,7 +815,7 @@ body.ve-page {
 
 /* ---------- layout ---------- */
 .ve-section {
-  container-type: inline-size;
+  container: section/inline-size;
   padding: var(--section-space) var(--gutter);
 }
 
@@ -882,7 +882,7 @@ body.ve-page {
 }
 
 .ve-col {
-  container-type: inline-size;
+  container: col/inline-size;
   min-width: 0;
 }
 
@@ -894,18 +894,46 @@ body.ve-page {
   grid-column: 1/-1;
 }
 
-/* rows collapse based on their section's width, not the viewport */
-@container (max-width: 720px) {
-  .ve-row.cols-3, .ve-row.cols-4 {
+/* ---------- responsive: rows collapse based on their section's width, not the viewport ----------
+   (a section half a page wide stacks like a phone does). Widths: $cq-* above.
+   .stack-early stacks already at medium widths, .stack-never keeps its columns,
+   .stack-reverse puts the last column first once stacked (e.g. text above its image). */
+@container section (max-width: 720px) {
+  .ve-row:is(.cols-3, .cols-4):not(.stack-never) {
     --cols: 2;
   }
-}
-@container (max-width: 480px) {
-  .ve-row, .ve-row[class*=cols-] {
+  .ve-row.stack-early {
     --cols: 1;
   }
-  .span-2 {
+  .ve-row.stack-early > .span-2 {
     grid-column: auto;
+  }
+  .ve-row.stack-early.stack-reverse:not(.slider, .slider-full) {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+}
+@container section (max-width: 480px) {
+  .ve-row:not(.stack-never), .ve-row[class*=cols-]:not(.stack-never) {
+    --cols: 1;
+  }
+  .ve-row:not(.stack-never) > .span-2 {
+    grid-column: auto;
+  }
+  .ve-row.stack-reverse:not(.stack-never, .slider, .slider-full) {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+}
+/* visibility by screen size (hidden items stay visible, marked, while editing) */
+@media (max-width: 39.999rem) {
+  :root:not(.ve-admin-editing) .hide-small {
+    display: none;
+  }
+}
+@media (min-width: 40rem) {
+  :root:not(.ve-admin-editing) .only-small {
+    display: none;
   }
 }
 /* ---------- width (relative to the column, or the page column in a section) ---------- */
@@ -937,6 +965,15 @@ body.ve-page {
   width: 100%;
 }
 
+/* a part-width item in a narrow column or section takes the full width */
+@container (max-width: 480px) {
+  [data-ve-id]:is(.w-1-3, .w-1-2, .w-2-3) {
+    max-width: none;
+  }
+  .ve-section > :is(.w-1-3, .w-1-2, .w-2-3) {
+    margin-inline: auto;
+  }
+}
 /* ---------- media fit ---------- */
 .ve-media-frame {
   position: relative;

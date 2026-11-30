@@ -257,6 +257,17 @@ browsers fetch the new CSS.
   owner sees in Site > Typography are in the manifest (`theme.type`); write a
   default the same way as its choice (e.g. `-0.03em`, `0.95`) so the editor
   recognises it, otherwise it shows as "Custom".
+- Responsive layout uses container queries: a row reads its **section's**
+  width, anything inside a column reads that **column's** width (so a
+  module in a narrow column adapts like it would on a phone). The widths
+  are `$cq-medium` (720px: 3–4 columns become 2, "Stack sooner" rows
+  stack) and `$cq-narrow` (480px: rows stack, 1/3–2/3 widths go full) at
+  the top of the layout part of `_library.scss`. "Show on" (larger / small
+  screens only) is a screen size: `$bp-mobile` in
+  `core/settings/_breakpoints.scss`; the editor keeps such items visible,
+  faded and hatched, so they stay selectable (its 40rem is in `editor.css`).
+  To check a layout, narrow the browser window (a preview switch is
+  planned for later).
 
 ### Choosing component variants (setup)
 
