@@ -159,6 +159,10 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 .ve-admin-drawer-body { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .ve-admin-dragging { outline: 3px dashed var(--ve-admin-accent); outline-offset: -6px; }
 
+/* ---------- motion while editing ---------- */
+/* a wipe's mask would hide the selection outline; parallax and the reveal stay still (site.js) */
+.ve-admin-editing .anim-wipe-up.is-visible:not(.ve-admin-anim-preview) { mask-image: none; }
+
 /* ---------- reusable components ---------- */
 :root { --ve-admin-reusable: #8a3ffc; }
 .ve-admin-editing [data-ve-instance][data-ve-admin-hover],

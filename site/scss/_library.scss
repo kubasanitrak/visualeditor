@@ -164,27 +164,109 @@ body.ve-page {
 .pos-fixed-top { position: fixed; inset: 0 0 auto 0; z-index: 50; }
 
 /* ---------- animation (scroll triggered) ----------
-   site.js adds .is-visible when the item enters the viewport. */
-.anim-fade-in,
-.anim-slide-up,
-.anim-slide-left,
-.anim-slide-right,
-.anim-zoom-in {
+   site.js adds .is-visible when the item enters the viewport (and takes it
+   away again when it leaves, for .anim-repeat). */
+$reveal: '.anim-fade-in, .anim-slide-up, .anim-slide-left, .anim-slide-right, .anim-zoom-in, .anim-blur-in, .anim-wipe-up';
+
+#{$reveal} {
     opacity: 0;
     transition: opacity var(--anim-duration) var(--anim-ease),
-                transform var(--anim-duration) var(--anim-ease);
+                transform var(--anim-duration) var(--anim-ease),
+                filter var(--anim-duration) var(--anim-ease),
+                mask-position var(--anim-duration) var(--anim-ease);
     transition-delay: var(--anim-delay, 0ms);
 }
 .anim-slide-up    { transform: translateY(var(--anim-distance)); }
 .anim-slide-left  { transform: translateX(var(--anim-distance)); }
 .anim-slide-right { transform: translateX(calc(var(--anim-distance) * -1)); }
 .anim-zoom-in     { transform: scale(.94); }
-.is-visible { opacity: 1; transform: none; }
+.anim-blur-in     { filter: blur(12px); transform: scale(1.02); }
+/* the wipe uncovers the item from the bottom up: a mask (twice the item's height,
+   hidden top half, shown bottom half) slides down. Not clip-path: a fully clipped
+   item never counts as in view, so it would never be revealed. */
+.anim-wipe-up {
+    opacity: 1;
+    mask-image: linear-gradient(to bottom, transparent 49%, #000 51%);
+    mask-size: 100% 200%;
+    mask-repeat: no-repeat;
+    mask-position: 0 0;
+}
+.is-visible { opacity: 1; transform: none; filter: none; }
+.anim-wipe-up.is-visible { mask-position: 0 100%; }
 
 .delay-1 { --anim-delay: 120ms; }
 .delay-2 { --anim-delay: 240ms; }
 .delay-3 { --anim-delay: 360ms; }
 
+/* a container whose items come in one after another (site.js numbers them: --stagger-i) */
+.reveal-children > [data-ve-id] {
+    opacity: 0;
+    transform: translateY(var(--anim-distance));
+    transition: opacity var(--anim-duration) var(--anim-ease), transform var(--anim-duration) var(--anim-ease);
+    transition-delay: calc(var(--anim-delay, 0ms) + var(--stagger-i, 0) * 110ms);
+}
+.reveal-children.is-visible > [data-ve-id] { opacity: 1; transform: none; }
+
 /* no JS: show everything */
-.no-js .anim-fade-in, .no-js .anim-slide-up, .no-js .anim-slide-left,
-.no-js .anim-slide-right, .no-js .anim-zoom-in { opacity: 1; transform: none; }
+.no-js :is(#{$reveal}), .no-js .reveal-children > [data-ve-id] { opacity: 1; transform: none; filter: none; mask-image: none; }
+
+/* ---------- parallax ----------
+   site.js sets --parallax-y while the item is on screen. Media move inside their
+   frame (scaled up so no edge shows); anything else moves itself. Uses the
+   translate/scale properties, so it adds to the reveal transforms. */
+.parallax-s { --parallax: .08; }
+.parallax-m { --parallax: .15; }
+.parallax-l { --parallax: .25; }
+[class*="parallax-"]:not(.ve-image, .ve-video) { translate: 0 var(--parallax-y, 0px); }
+:is(.ve-image, .ve-video)[class*="parallax-"] .ve-media-frame > :is(img, video) {
+    translate: 0 var(--parallax-y, 0px);
+    scale: calc(1 + var(--parallax) * 2);
+}
+
+/* ---------- slider: a row whose columns are the slides ----------
+   Without JS a swipeable strip (scroll snap); site.js adds arrows, dots, keys
+   and autoplay (.slider-autoplay). The full-screen slider fills the window and
+   lays a slide's text over its image or video. */
+.ve-row:is(.slider, .slider-full) {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+.ve-row:is(.slider, .slider-full)::-webkit-scrollbar { display: none; }
+:is(.slider, .slider-full) > .ve-col { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+
+.ve-row.slider-full { height: 100svh; }
+.ve-section > .ve-row.slider-full { max-width: none; width: 100vw; margin-inline: calc(50% - 50vw); }
+.ve-main { overflow-x: clip; } /* the edge-to-edge slider must not add a sideways scroll */
+.slider-full > .ve-col {
+    position: relative;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: .5em;
+    padding: clamp(24px, 6vw, 96px);
+}
+.slider-full > .ve-col > :is(.ve-image, .ve-video) { position: absolute; inset: 0; z-index: 0; max-width: none; }
+.slider-full > .ve-col > :is(.ve-image, .ve-video) .ve-media-frame { height: 100%; aspect-ratio: auto; border-radius: 0; }
+.slider-full > .ve-col > :is(.ve-image, .ve-video) .ve-media-frame > :is(img, video) { height: 100%; object-fit: cover; object-position: var(--focal, 50% 50%); }
+.slider-full > .ve-col > :is(.ve-image, .ve-video) figcaption { display: none; }
+.slider-full > .ve-col > :not(.ve-image, .ve-video) { position: relative; z-index: 1; }
+
+/* the controls site.js puts right after the row: drawn over its bottom edge */
+.ve-slider-ui {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    height: 56px; margin-top: -56px; pointer-events: none;
+}
+.ve-slider-ui button {
+    pointer-events: auto;
+    display: grid; place-items: center;
+    border: 0; padding: 0; cursor: pointer;
+    color: var(--color-text); background: var(--color-bg);
+}
+.ve-slider-ui .ve-slider-arrow { width: 36px; height: 36px; border-radius: 50%; font-size: 18px; line-height: 1; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
+.ve-slider-dots { display: flex; gap: 8px; }
+.ve-slider-ui .ve-slider-dot { width: 10px; height: 10px; border-radius: 50%; opacity: .5; box-shadow: 0 0 0 1px rgb(0 0 0 / .2); }
+.ve-slider-ui .ve-slider-dot[aria-current="true"] { opacity: 1; background: var(--color-accent); }
+.ve-slider-ui button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

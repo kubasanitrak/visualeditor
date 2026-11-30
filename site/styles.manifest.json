@@ -173,7 +173,9 @@
         { "class": "anim-slide-up", "label": "Slide up" },
         { "class": "anim-slide-left", "label": "Slide in from right" },
         { "class": "anim-slide-right", "label": "Slide in from left" },
-        { "class": "anim-zoom-in", "label": "Zoom in" }
+        { "class": "anim-zoom-in", "label": "Zoom in" },
+        { "class": "anim-blur-in", "label": "Blur in" },
+        { "class": "anim-wipe-up", "label": "Wipe up" }
       ]
     },
     {
@@ -185,6 +187,57 @@
         { "class": "delay-1", "label": "Short" },
         { "class": "delay-2", "label": "Medium" },
         { "class": "delay-3", "label": "Long" }
+      ]
+    },
+    {
+      "id": "replay",
+      "label": "Animation replay",
+      "applies": ["section", "row", "col", "heading", "text", "image", "video", "button"],
+      "exclusive": true,
+      "none": "Once",
+      "classes": [
+        { "class": "anim-repeat", "label": "Every time it scrolls into view" }
+      ]
+    },
+    {
+      "id": "reveal-children",
+      "label": "Items inside",
+      "applies": ["section", "row", "col"],
+      "exclusive": true,
+      "none": "As they are",
+      "classes": [
+        { "class": "reveal-children", "label": "Come in one after another" }
+      ]
+    },
+    {
+      "id": "parallax",
+      "label": "Parallax",
+      "applies": ["image", "video", "heading", "text", "col", "button"],
+      "exclusive": true,
+      "classes": [
+        { "class": "parallax-s", "label": "Subtle" },
+        { "class": "parallax-m", "label": "Medium" },
+        { "class": "parallax-l", "label": "Strong" }
+      ]
+    },
+    {
+      "id": "slider",
+      "label": "Slider (each column is a slide)",
+      "applies": ["row"],
+      "exclusive": true,
+      "classes": [
+        { "class": "slider", "label": "Slider" },
+        { "class": "slider-full", "label": "Full-screen slider" }
+      ]
+    },
+    {
+      "id": "slider-play",
+      "label": "Slider autoplay",
+      "applies": ["row"],
+      "exclusive": true,
+      "none": "Manual",
+      "classes": [
+        { "class": "slider-autoplay", "label": "Autoplay (5 s)" }
       ]
     },
     {

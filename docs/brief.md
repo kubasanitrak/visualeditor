@@ -622,7 +622,21 @@ header/footer.
   renames and deletes (copies stay as plain items). Components never go
   inside each other. A duplicated copy is linked too.*
 
-- [ ] Extended motion: scroll reveal, parallax items, fullscreen slider
+- [x] Extended motion: scroll reveal, parallax items, fullscreen slider.
+  *Done (Nov 30, 2026), all style classes in the manifest, driven by
+  `site/js/site.js` (no GSAP needed): reveal effects Blur in and Wipe up
+  (a mask, not clip-path: a fully clipped item never counts as in view),
+  Animation replay (`anim-repeat`, every time it scrolls into view),
+  Items inside one after another (`reveal-children`); Parallax Subtle /
+  Medium / Strong (media drift inside their frame, other items move;
+  the `translate`/`scale` properties, so it adds to reveal transforms);
+  Slider on a row, each column a slide: Slider or Full-screen slider
+  (edge to edge, the window's height, text over the image), arrows,
+  dots, keys, swipe, Autoplay 5 s (pauses on hover, focus, hidden tab,
+  reduced motion, while editing). Without JS: a scroll-snap strip and
+  everything shown. Reduced motion: no parallax, no autoplay. site.js
+  runs again on a `ve:refresh` event, which the editor sends after
+  changes.*
 
 - [ ] Container queries for responsive modules (the preview at
   breakpoints moved to "Later")

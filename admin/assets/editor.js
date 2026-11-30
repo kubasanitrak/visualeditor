@@ -100,6 +100,7 @@ function setEditing(on) {
         closeMenu();
         teardown(main);
         teardownChrome();
+        refreshSite(); // parallax and autoplay resume
     }
 }
 
@@ -141,7 +142,15 @@ function teardown(scope) {
 
 /** New or re-rendered items are not watched by site.js, so show their animated state at once. */
 function reveal(scope) {
-    [scope, ...scope.querySelectorAll('[class*="anim-"]')].forEach(n => { if (/\banim-/.test(n.className)) n.classList.add('is-visible'); });
+    [scope, ...scope.querySelectorAll('[class*="anim-"], .reveal-children')].forEach(n => { if (/\b(anim-|reveal-children)/.test(n.className)) n.classList.add('is-visible'); });
+    refreshSite();
+}
+
+/** Tell the site's own script (site.js: sliders, parallax, reveal) that the page content changed. */
+let refreshTimer = 0;
+function refreshSite() {
+    clearTimeout(refreshTimer); // one event for a burst of changes (a timer, not a frame: frames stop in background tabs)
+    refreshTimer = setTimeout(() => document.dispatchEvent(new CustomEvent('ve:refresh')));
 }
 
 /* ---------- inline text: save on blur ---------- */
@@ -503,6 +512,7 @@ async function deleteSelected() {
     queue(() => api('item.delete', { body: { id: Number(node.dataset.veId) } })).then(() => {
         if (selected === node) select(null);
         node.remove();
+        refreshSite();
         if (node.dataset.veInstance) loadReusables();
         toast(`Deleted the ${label(node)}`);
     }, () => {});
@@ -533,6 +543,7 @@ function moveItem(node, parent, index) {
         else box.append(node);
         select(node);
         schedule();
+        refreshSite();
     });
 }
 
@@ -670,7 +681,7 @@ function openStyle(item) {
 
 /** Replay an item's entrance animation (edit mode normally shows items fully visible). */
 function previewAnimation(node) {
-    if (!node || !/\banim-/.test(node.className)) return;
+    if (!node || !/\b(anim-|reveal-children)/.test(node.className)) return;
     node.classList.add('ve-admin-anim-preview');
     node.classList.remove('is-visible');
     void node.offsetWidth; // restart the transition
