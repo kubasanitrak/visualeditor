@@ -159,6 +159,24 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 .ve-admin-drawer-body { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .ve-admin-dragging { outline: 3px dashed var(--ve-admin-accent); outline-offset: -6px; }
 
+/* ---------- drag on the page ---------- */
+.ve-admin-grip { cursor: grab; touch-action: none; }
+.ve-admin-dragmode, .ve-admin-dragmode * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+.ve-admin-dragmode.ve-admin-nodrop, .ve-admin-dragmode.ve-admin-nodrop * { cursor: no-drop !important; }
+.ve-admin-dragmode [data-ve-admin-hover] { outline: none; }
+.ve-admin-drag-source { opacity: .35; }
+.ve-admin-editing [data-ve-admin-empty] { min-height: 64px; outline: 1px dashed var(--ve-admin-accent); outline-offset: -1px; }
+.ve-admin-editing [data-ve-admin-droptarget] { outline: 1px dashed var(--ve-admin-accent); outline-offset: 2px; }
+.ve-admin-drag-ghost {
+    position: fixed; z-index: calc(var(--ve-admin-z) + 5); top: 0; left: 0; pointer-events: none;
+    display: flex; align-items: center; gap: 6px; max-width: 280px; padding: 6px 10px 6px 6px;
+    background: var(--ve-admin-paper); border-radius: 8px; box-shadow: var(--ve-admin-shadow);
+}
+.ve-admin-drag-ghost span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ve-admin-muted); }
+.ve-admin-dropline, .ve-admin-dropbox { position: fixed; z-index: calc(var(--ve-admin-z) + 4); pointer-events: none; }
+.ve-admin-dropline { background: var(--ve-admin-accent); border-radius: 2px; box-shadow: 0 0 0 1px var(--ve-admin-paper); }
+.ve-admin-dropbox { background: rgba(47, 91, 255, .12); outline: 2px solid var(--ve-admin-accent); outline-offset: -2px; border-radius: 4px; }
+
 /* ---------- layers panel ---------- */
 .ve-admin-layers-hint { font-size: 12px; }
 .ve-admin-layers-wrap { position: relative; margin: 0 -8px; }

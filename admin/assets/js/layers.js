@@ -6,12 +6,12 @@
 
 import { config, el, icon, drawer } from './util.js';
 
-const LABEL = { section: 'Section', row: 'Row', col: 'Column', heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', video: 'Video' };
+export const LABEL = { section: 'Section', row: 'Row', col: 'Column', heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', video: 'Video' };
 const ACCEPTS = config.accepts || {};
 const DRAG_START = 4; // px the pointer moves before a press becomes a drag
 
 const typeOf = n => n?.dataset.veType || 'root';
-const accepts = (parent, node) => (ACCEPTS[typeOf(parent)] || []).includes(typeOf(node));
+export const accepts = (parent, node) => (ACCEPTS[typeOf(parent)] || []).includes(typeOf(node));
 const short = (s, n = 42) => { s = (s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const fileName = src => decodeURIComponent((src || '').split(/[?#]/)[0].split('/').pop() || '');
 
@@ -19,7 +19,7 @@ const fileName = src => decodeURIComponent((src || '').split(/[?#]/)[0].split('/
 export const childItems = box => [...box.children].filter(n => n.matches('[data-ve-id]'));
 
 /** What a layer says about its item, besides its type. */
-function describe(node) {
+export function describe(node) {
     switch (node.dataset.veType) {
         case 'heading':
         case 'text':

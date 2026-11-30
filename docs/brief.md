@@ -584,14 +584,20 @@ Order: move API + layers panel, drag on the page, row/column placeholder
 with media, reusable components, extended motion, free-form
 header/footer.
 
-- [ ] Drag to reposition; layers panel for sorting. *Layers panel done
+- [x] Drag to reposition; layers panel for sorting. *Layers panel done
   (Nov 29, 2026): editor bar → Layers shows the page's item tree (read
   from the rendered page), selection synced both ways, containers
   collapse; drag a layer to move its item (before / after / into, with a
   drop line; invalid places show no drop), Alt + ↑ / ↓ among siblings.
   API `item.move` (`ve_admin_move()`: same page, nesting rules from
-  `VE_ADMIN_ACCEPTS`, never into itself). Drag on the page itself is
-  next.*
+  `VE_ADMIN_ACCEPTS`, never into itself). Drag on the page done
+  (Nov 30, 2026): the grip in the item bar starts it; the deepest
+  container under the pointer that takes the item is the target, the
+  position follows the pointer (left/right between columns side by
+  side); a line or, for an empty container, a box shows where it lands;
+  the page scrolls near the window edges; Escape cancels; it looks
+  through an overlay header. Move up/down (left/right for columns)
+  buttons in the item bar.*
 
 - [ ] Add row/column placeholder → pick media from dropdown → set params
 

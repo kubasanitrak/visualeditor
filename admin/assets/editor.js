@@ -6,6 +6,7 @@ import { openTray } from './js/tray.js';
 import { openPagePanel } from './js/page.js';
 import { openItemStyle, openSitePanel } from './js/style.js';
 import { openLayers, childItems } from './js/layers.js';
+import { startDrag } from './js/dragmove.js';
 
 const html = document.documentElement;
 const main = document.querySelector('.ve-main') || document.body;
@@ -314,6 +315,11 @@ function renderItembar() {
     const parent = selected.parentElement.closest('[data-ve-id]');
     itembar.replaceChildren(...[
         el('span.ve-admin-itembar-label', {}, label(selected)),
+        el('button.ve-admin-btn.ve-admin-icon-btn.ve-admin-grip', {
+            type: 'button', title: 'Drag to move', 'aria-label': 'Drag to move (or use the arrows next to it)',
+            onpointerdown: e => startDrag(e, selected, { main, move: moveItem, onStart: () => { itembar.hidden = true; }, onEnd: renderItembar }),
+        }, icon('grip')),
+        moveButtons(selected),
         parent ? iconButton('up', `Select the ${label(parent)} around it`, () => select(parent)) : null,
         type === 'text' ? [
             el('span.ve-admin-sep'),
@@ -338,6 +344,23 @@ function renderItembar() {
     ].flat().filter(Boolean));
     itembar.hidden = false;
     positionItembar();
+}
+
+/** Move earlier / later among its siblings (left / right for columns side by side). */
+function moveButtons(node) {
+    const box = node.parentElement.closest('[data-ve-id]') || main;
+    const sibs = childItems(box);
+    const i = sibs.indexOf(node);
+    const across = node.dataset.veType === 'col' && sibs.length > 1
+        && Math.abs(sibs[1].getBoundingClientRect().top - sibs[0].getBoundingClientRect().top) < sibs[0].offsetHeight / 2;
+    const button = (dir, at) => {
+        const b = iconButton(across ? (dir < 0 ? 'chevleft' : 'chevright') : (dir < 0 ? 'chevup' : 'chevdown'),
+            across ? (dir < 0 ? 'Move left' : 'Move right') : (dir < 0 ? 'Move up' : 'Move down'),
+            () => moveItem(node, box === main ? null : box, at).catch(() => {}));
+        b.disabled = at < 0 || at >= sibs.length;
+        return b;
+    };
+    return [button(-1, i - 1), button(1, i + 1)];
 }
 
 function positionItembar() {
