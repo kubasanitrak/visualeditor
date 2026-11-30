@@ -110,6 +110,7 @@ export function openLayers({ main, selected, select, move }) {
         },
             toggle,
             el('span.ve-admin-layer-type', {}, LABEL[node.dataset.veType] || node.dataset.veType),
+            node.dataset.veInstance ? el('span.ve-admin-layer-reusable', { title: 'A copy of a reusable component' }, icon('component'), node.dataset.veAdminName || '') : null,
             el('span.ve-admin-layer-text', {}, describe(node)),
             el('span.ve-admin-layer-grip', { title: 'Drag to move' }, icon('grip')),
         );

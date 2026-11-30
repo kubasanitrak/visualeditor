@@ -8,6 +8,7 @@ import { openItemStyle, openSitePanel } from './js/style.js';
 import { openLayers, childItems } from './js/layers.js';
 import { startDrag } from './js/dragmove.js';
 import { mediaPicker, mediaSettings } from './js/mediapick.js';
+import { reusables, reusableName, loadReusables, saveForm, openManage } from './js/reusable.js';
 
 const html = document.documentElement;
 const main = document.querySelector('.ve-main') || document.body;
@@ -36,7 +37,7 @@ function queue(task) {
     pending++;
     stateEl.textContent = 'Saving…';
     stateEl.dataset.state = 'busy';
-    const run = chain.then(task);
+    const run = chain.then(task).then(r => { if (r?.synced) applySynced(r.synced); return r; });
     chain = run.catch(() => {}).finally(() => {
         if (--pending === 0) {
             stateEl.replaceChildren(icon('check'), 'Saved');
@@ -44,6 +45,14 @@ function queue(task) {
         }
     });
     return run.catch(e => { toast(e.message, 'error'); stateEl.textContent = 'Not saved'; stateEl.dataset.state = 'error'; throw e; });
+}
+
+/** The other copies of a reusable component on this page, re-rendered by the server after a change in one copy. */
+function applySynced(list) {
+    for (const { id, html: markup } of list) {
+        const node = find(id);
+        if (node) replaceItem(node, markup);
+    }
 }
 
 window.addEventListener('beforeunload', e => { if (pending) { e.preventDefault(); e.returnValue = ''; } });
@@ -161,6 +170,7 @@ main.addEventListener('focusout', e => {
             const clean = fromHTML(data.html);
             if (clean && clean.innerHTML !== f.innerHTML) f.innerHTML = clean.innerHTML;
         }
+        return data; // the queue swaps in other copies of a reusable component (data.synced)
     }).catch(() => {});
 });
 
@@ -318,7 +328,7 @@ function renderItembar() {
     const type = selected.dataset.veType;
     const parent = selected.parentElement.closest('[data-ve-id]');
     itembar.replaceChildren(...[
-        el('span.ve-admin-itembar-label', {}, label(selected)),
+        itembarLabel(selected),
         el('button.ve-admin-btn.ve-admin-icon-btn.ve-admin-grip', {
             type: 'button', title: 'Drag to move', 'aria-label': 'Drag to move (or use the arrows next to it)',
             onpointerdown: e => startDrag(e, selected, { main, move: moveItem, onStart: () => { itembar.hidden = true; }, onEnd: renderItembar }),
@@ -343,11 +353,61 @@ function renderItembar() {
             : null,
         el('button.ve-admin-btn', { type: 'button', title: 'Style: colours, layout, animation', onclick: () => openStyle(selected) }, icon('style'), el('span', {}, 'Style')),
         iconButton('plus', 'Add after this', e => openAddMenu(e.currentTarget)),
+        reusableButton(selected),
         iconButton('copy', 'Duplicate', duplicateSelected),
         iconButton('trash', 'Delete', deleteSelected, 've-admin-danger'),
     ].flat().filter(Boolean));
     itembar.hidden = false;
     positionItembar();
+}
+
+/** The item's type; for a copy of a reusable component also its name, inside one "in <name>" (edits reach every copy). */
+function itembarLabel(node) {
+    const copy = node.closest('[data-ve-instance]');
+    if (!copy) return el('span.ve-admin-itembar-label', {}, label(node));
+    const name = reusableName(copy.dataset.veInstance);
+    return el('span.ve-admin-itembar-label.ve-admin-itembar-reusable', { title: `Part of the reusable component “${name}”: changes here reach every copy` },
+        icon('component'), copy === node ? `${label(node)} · ${name}` : `${label(node)} in ${name}`);
+}
+
+/** Save as reusable (plain items outside any copy) or Unlink (the root of a copy). */
+function reusableButton(node) {
+    if (node.dataset.veInstance) return iconButton('unlink', 'Unlink: make this copy independent of the reusable component', unlinkSelected);
+    if (node.closest('[data-ve-instance]') || node.querySelector('[data-ve-instance]')) return null;
+    return iconButton('component', 'Save as reusable component', e => openSaveReusable(e.currentTarget));
+}
+
+function openSaveReusable(anchor) {
+    if (menu && menuAnchor === anchor) { closeMenu(); return; }
+    const node = selected;
+    const id = Number(node.dataset.veId);
+    openPopover(anchor, saveForm({
+        type: label(node),
+        onSave: name => queue(() => api('component.save', { body: { id, name } })).then(r => {
+            closeMenu();
+            const current = find(id);
+            if (current) { replaceItem(current, r.html); select(find(id)); }
+            loadReusables().then(() => { refreshSlots(); if (selected) renderItembar(); }); // the bar shows the name
+            toast(`Saved “${r.component.name}”. Add copies from the Add menu.`);
+        }, () => {}),
+        onCancel: () => closeMenu(),
+    }), 've-admin-save-menu');
+}
+
+function unlinkSelected() {
+    const node = selected;
+    const name = reusableName(node.dataset.veInstance);
+    queue(() => api('item.unlink', { body: { id: Number(node.dataset.veId) } })).then(r => {
+        replaceItem(node, r.html);
+        loadReusables();
+        toast(`Unlinked: changes to “${name}” no longer reach this copy.`);
+    }, () => {});
+}
+
+function placeReusable(c) {
+    const ref = selected ? Number(selected.dataset.veId) : null;
+    queue(() => api('component.place', { body: { page_id: pageId, ref_id: ref, component_id: c.id } }))
+        .then(placed => { insertPlaced(placed); loadReusables(); }, () => {});
 }
 
 /** Move earlier / later among its siblings (left / right for columns side by side). */
@@ -429,7 +489,7 @@ function addComponent(c) {
 
 function duplicateSelected() {
     const id = Number(selected.dataset.veId);
-    queue(() => api('item.duplicate', { body: { id } })).then(insertPlaced, () => {});
+    queue(() => api('item.duplicate', { body: { id } })).then(p => { insertPlaced(p); if (find(p.id)?.dataset.veInstance) loadReusables(); }, () => {});
 }
 
 async function deleteSelected() {
@@ -443,6 +503,7 @@ async function deleteSelected() {
     queue(() => api('item.delete', { body: { id: Number(node.dataset.veId) } })).then(() => {
         if (selected === node) select(null);
         node.remove();
+        if (node.dataset.veInstance) loadReusables();
         toast(`Deleted the ${label(node)}`);
     }, () => {});
 }
@@ -525,6 +586,10 @@ function refreshSlots() {
         const empty = !childItems(c).length;
         if (empty && !slot) c.append(containerSlot(c));
         else if (!empty && slot) slot.remove();
+    }
+    for (const copy of main.querySelectorAll('[data-ve-instance]')) {
+        const name = reusableName(copy.dataset.veInstance);
+        if (copy.dataset.veAdminName !== name) copy.dataset.veAdminName = name;
     }
     for (const ph of main.querySelectorAll('[data-ve-type=image] .ve-placeholder, [data-ve-type=video] .ve-placeholder')) {
         if (!ph.querySelector('.ve-admin-slot')) ph.append(placeholderSlot(ph.closest('[data-ve-id]')));
@@ -635,6 +700,16 @@ function openAddMenu(anchor) {
             }, icon(c.type === 'video' ? 'video' : c.type === 'image' ? 'image' : 'plus'), c.label);
         }),
         selected ? null : el('p.ve-admin-menu-hint', {}, 'Select an item to add headings, text or media next to it.'),
+        el('p.ve-admin-menu-hint.ve-admin-menu-title', {}, 'Reusable components'),
+        reusables().length ? reusables().map(c => {
+            const allowed = selected || c.type === 'section';
+            return el('button.ve-admin-menu-item', {
+                type: 'button', role: 'menuitem', disabled: !allowed,
+                title: allowed ? `A linked copy: editing any copy changes all of them` : 'Select an item on the page first',
+                onclick: () => { closeMenu(); placeReusable(c); },
+            }, icon('component'), c.name);
+        }) : el('p.ve-admin-menu-hint', {}, 'None yet: select an item and choose “Save as reusable” in its bar.'),
+        el('button.ve-admin-menu-item', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); openManage(); } }, icon('style'), 'Manage reusable components…'),
     );
     document.body.append(menu);
     positionMenu();
@@ -774,4 +849,6 @@ document.addEventListener('pointerdown', e => {
 
 document.body.append(bar, itembar);
 api('components').then(d => { components = d.components; }).catch(e => toast(e.message, 'error'));
+loadReusables().then(() => { refreshSlots(); if (selected) renderItembar(); });
+document.addEventListener('ve-admin:reusables', () => { if (selected) renderItembar(); });
 setEditing(stored(STORE_KEY) !== '0');

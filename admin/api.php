@@ -11,6 +11,15 @@
  *   POST ?action=item.add              {page_id, ref_id, component} -> {id, html, parent_id, after_id}
  *   POST ?action=item.duplicate        {id}                   -> {id, html, parent_id, after_id}
  *   POST ?action=item.delete           {id}
+ *   POST ?action=item.move             {id, parent_id, index}
+ *   (item.update|add|duplicate|delete|move|style also return synced: [{id, html}] when the change
+ *    was inside a copy of a reusable component: the other copies on the same page, re-rendered)
+ *   GET  ?action=component.list       reusable components [{id, name, type, uses}]
+ *   POST ?action=component.save        {id (item), name} -> {component, html}   the item becomes its first copy
+ *   POST ?action=component.place       {page_id, ref_id, component_id} -> {id, html, parent_id, after_id}
+ *   POST ?action=component.rename      {id, name}
+ *   POST ?action=component.delete      {id}     copies stay as plain items
+ *   POST ?action=item.unlink           {id}     -> {html}
  *   GET  ?action=page.get&id=          page meta
  *   POST ?action=page.update           {id, title?, slug?, meta_description?, og_image_id?}
  *   GET  ?action=item.get&id=          item data for the style panel
@@ -33,6 +42,7 @@
 require dirname(__DIR__) . '/site/lib/render.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/items.php';
+require __DIR__ . '/lib/reusable.php';
 require __DIR__ . '/lib/media.php';
 require __DIR__ . '/lib/styles.php';
 require __DIR__ . '/lib/chrome.php';
@@ -68,6 +78,16 @@ if ($method === 'POST' && str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? 
     }
 }
 $id = (int) ($in['id'] ?? $_GET['id'] ?? 0);
+
+/**
+ * After a change at these items: sync the reusable component copies they belong to,
+ * and return the other copies on page $pageId re-rendered (['synced' => [{id, html}]]).
+ */
+function ve_api_sync(int $pageId, ?int ...$itemIds): array
+{
+    $copies = array_filter(ve_admin_component_sync(...$itemIds), fn($c) => $c['page_id'] === $pageId);
+    return $copies ? ['synced' => array_values(array_map(fn($c) => ['id' => $c['id'], 'html' => ve_admin_render($c['id'])], $copies))] : [];
+}
 
 /** Output for a newly inserted item: where the editor should put it in the DOM. */
 function ve_api_placed(int $newId): array
@@ -273,23 +293,52 @@ try {
 
         case 'POST item.update':
             ve_admin_update_content($id, is_array($in['content'] ?? null) ? $in['content'] : []);
-            ve_api_out(['html' => ve_admin_render($id)]);
+            ve_api_out(['html' => ve_admin_render($id)] + ve_api_sync((int) ve_admin_item($id)['page_id'], $id));
 
         case 'POST item.add':
-            $newId = ve_admin_add_component((int) ($in['page_id'] ?? 0), !empty($in['ref_id']) ? (int) $in['ref_id'] : null, (string) ($in['component'] ?? ''),
+            $pageId = (int) ($in['page_id'] ?? 0);
+            $newId = ve_admin_add_component($pageId, !empty($in['ref_id']) ? (int) $in['ref_id'] : null, (string) ($in['component'] ?? ''),
                 !empty($in['media_id']) ? (int) $in['media_id'] : null);
-            ve_api_out(ve_api_placed($newId));
+            ve_api_out(ve_api_placed($newId) + ve_api_sync($pageId, $newId));
 
         case 'POST item.duplicate':
-            ve_api_out(ve_api_placed(ve_admin_duplicate($id)));
+            $newId = ve_admin_duplicate($id);
+            $new = ve_admin_item($newId);
+            // A duplicated copy is a new linked copy, not a change to the component: sync only what holds it.
+            ve_api_out(ve_api_placed($newId) + ve_api_sync((int) $new['page_id'], $new['component_id'] ? ($new['parent_id'] ? (int) $new['parent_id'] : null) : $newId));
 
         case 'POST item.move':
+            $old = ve_admin_item($id);
             ve_admin_move($id, !empty($in['parent_id']) ? (int) $in['parent_id'] : null, (int) ($in['index'] ?? 0));
-            ve_api_out(['ok' => true]);
+            ve_api_out(['ok' => true] + ve_api_sync((int) $old['page_id'], $old['parent_id'] ? (int) $old['parent_id'] : null, $old['component_id'] ? null : $id));
 
         case 'POST item.delete':
+            $old = ve_admin_item($id);
             ve_admin_delete($id);
-            ve_api_out(['ok' => true]);
+            ve_api_out(['ok' => true] + ve_api_sync((int) $old['page_id'], $old['component_id'] || !$old['parent_id'] ? null : (int) $old['parent_id']));
+
+        case 'GET component.list':
+            ve_api_out(['components' => ve_admin_component_list()]);
+
+        case 'POST component.save':
+            $component = ve_admin_component_save($id, (string) ($in['name'] ?? ''));
+            ve_api_out(['component' => $component, 'html' => ve_admin_render($id)]);
+
+        case 'POST component.place':
+            $newId = ve_admin_component_place((int) ($in['page_id'] ?? 0), !empty($in['ref_id']) ? (int) $in['ref_id'] : null, (int) ($in['component_id'] ?? 0));
+            ve_api_out(ve_api_placed($newId));
+
+        case 'POST component.rename':
+            ve_admin_component_rename($id, (string) ($in['name'] ?? ''));
+            ve_api_out(['components' => ve_admin_component_list()]);
+
+        case 'POST component.delete':
+            ve_admin_component_delete($id);
+            ve_api_out(['components' => ve_admin_component_list()]);
+
+        case 'POST item.unlink':
+            ve_admin_unlink($id);
+            ve_api_out(['html' => ve_admin_render($id)]);
 
         case 'GET page.get':
             ve_api_out(['page' => ve_api_page($id)]);
@@ -302,7 +351,7 @@ try {
 
         case 'POST item.style':
             ve_admin_style_item($id, $in);
-            ve_api_out(['html' => ve_admin_render($id), 'item' => ve_api_item($id)]);
+            ve_api_out(['html' => ve_admin_render($id), 'item' => ve_api_item($id)] + ve_api_sync((int) ve_admin_item($id)['page_id'], $id));
 
         case 'POST page.style':
             ve_admin_style_page($id, $in);

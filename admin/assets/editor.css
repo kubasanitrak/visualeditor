@@ -159,6 +159,20 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 .ve-admin-drawer-body { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .ve-admin-dragging { outline: 3px dashed var(--ve-admin-accent); outline-offset: -6px; }
 
+/* ---------- reusable components ---------- */
+:root { --ve-admin-reusable: #8a3ffc; }
+.ve-admin-editing [data-ve-instance][data-ve-admin-hover],
+.ve-admin-editing [data-ve-instance] [data-ve-admin-hover] { outline-color: var(--ve-admin-reusable); }
+.ve-admin-editing [data-ve-instance][data-ve-admin-selected],
+.ve-admin-editing [data-ve-instance] [data-ve-admin-selected] { outline-color: var(--ve-admin-reusable); }
+.ve-admin-itembar-reusable { display: inline-flex; align-items: center; gap: 4px; color: var(--ve-admin-reusable); max-width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ve-admin-layer-reusable { display: inline-flex; align-items: center; gap: 2px; flex: none; max-width: 40%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ve-admin-reusable); font-size: 12px; }
+.ve-admin-menu { max-height: calc(100vh - 16px); overflow: auto; }
+.ve-admin-menu-title { font-weight: 600; color: var(--ve-admin-ink); border-top: 1px solid var(--ve-admin-line); margin-top: 4px; }
+.ve-admin-save-menu { width: min(320px, calc(100vw - 16px)); }
+.ve-admin-reusable { display: flex; align-items: flex-start; gap: 8px; }
+.ve-admin-reusable .ve-admin-field { flex: 1; }
+
 /* ---------- empty containers and media placeholders ---------- */
 .ve-admin-slot {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;

@@ -610,7 +610,17 @@ header/footer.
   `item.add` takes `media_id`. "Tray first" (drop a thumbnail from the
   tray onto the page) is not done yet.*
 
-- [ ] Reusable components (master/instance) + unlink instance
+- [x] Reusable components (master/instance) + unlink instance.
+  *Done (Nov 30, 2026), no migration (migration 001 already had the
+  `components` table and `items.component_id`): a copy is ordinary items
+  on its page whose root carries `component_id`; after any change inside
+  a copy the server stores its tree as the master and rewrites every
+  other copy (`admin/lib/reusable.php`, `ve_admin_component_sync()`), the
+  API returns the other copies on the page re-rendered (`synced`). Item
+  bar: Save as reusable (named), Unlink on a copy; the bar says "in
+  <name>" inside a copy. Add menu lists the components; Manage drawer
+  renames and deletes (copies stay as plain items). Components never go
+  inside each other. A duplicated copy is linked too.*
 
 - [ ] Extended motion: scroll reveal, parallax items, fullscreen slider
 
