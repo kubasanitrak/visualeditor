@@ -652,8 +652,20 @@ header/footer.
   `_library.scss`. Type sizes stay viewport-fluid (the token importer
   rescales their `vw` clamp).*
 
-- [ ] Free-form header/footer layouts built from reusable components
-  (beyond the fixed templates of Phase 2b)
+- [x] Free-form header/footer layouts built from reusable components
+  (beyond the fixed templates of Phase 2b).
+  *Done (Dec 4, 2026): Site › Header & footer › Layout: Template (the
+  installed variant) or Built from blocks. Built from blocks stores the
+  region as ordinary items on a hidden page (`_header` / `_footer`, draft,
+  never routed or listed), rendered on every page in a `display: contents`
+  landmark and edited in place like any section: drag, Style, Add,
+  reusable components (copies in the header/footer and on the page stay
+  in step both ways). Starter blocks on the first switch. New items Menu
+  (top / footer menu or social links; the top menu reuses the installed
+  nav variant and menu button, so it folds on phones) and Logo & site
+  name. The last section of a region cannot be deleted. The editor now
+  treats the page and the regions as item roots; the Layers panel still
+  shows the page only.*
 
 **Gate:** a new page is built from components alone.
 

@@ -7,9 +7,9 @@
 /** Which item types each parent accepts. 'root' = top level of a page. */
 const VE_ADMIN_ACCEPTS = [
     'root'    => ['section'],
-    'section' => ['row', 'heading', 'text', 'button', 'image', 'video'],
+    'section' => ['row', 'heading', 'text', 'button', 'image', 'video', 'menu', 'brand'],
     'row'     => ['col'],
-    'col'     => ['heading', 'text', 'button', 'image', 'video'],
+    'col'     => ['heading', 'text', 'button', 'image', 'video', 'menu', 'brand'],
 ];
 
 class VeAdminError extends RuntimeException {}
@@ -118,6 +118,20 @@ function ve_admin_prev_sibling(int $id): ?int
  * Rule: after the selected item if its parent accepts the type, else inside the
  * selected item, else after the nearest ancestor whose parent accepts it.
  */
+/** 'header' / 'footer' when the page holds a header or footer built from blocks, else null. */
+function ve_admin_region_of(int $pageId): ?string
+{
+    $slug = q('SELECT slug FROM pages WHERE id = ?', [$pageId])->fetchColumn();
+    $region = array_search($slug, VE_REGION_PAGES, true);
+    return $region === false ? null : $region;
+}
+
+/** The page to add to: the selected item's own page (it may be the header or footer), else the page shown. */
+function ve_admin_target_page(int $pageId, ?int $refId): int
+{
+    return $refId ? (int) ve_admin_item($refId)['page_id'] : $pageId;
+}
+
 function ve_admin_place(int $pageId, ?int $refId, string $type): array
 {
     if (!$refId) {
@@ -287,7 +301,11 @@ function ve_admin_move(int $id, ?int $parentId, int $index): void
 
 function ve_admin_delete(int $id): void
 {
-    ve_admin_item($id);
+    $item = ve_admin_item($id);
+    if (!$item['parent_id'] && ve_admin_region_of((int) $item['page_id'])
+        && (int) q('SELECT COUNT(*) FROM items WHERE page_id = ? AND parent_id IS NULL', [$item['page_id']])->fetchColumn() <= 1) {
+        ve_admin_fail('The ' . ve_admin_region_of((int) $item['page_id']) . ' needs at least one section. To go back to the ready-made one, switch its layout to Template in Site › Header & footer.');
+    }
     q('DELETE FROM items WHERE id = ?', [$id]); // children go with it (ON DELETE CASCADE)
 }
 
@@ -304,6 +322,12 @@ function ve_admin_update_content(int $id, array $patch): array
             break;
         case 'text':
             if (array_key_exists('html', $patch)) $content['html'] = ve_admin_clean_html((string) $patch['html']);
+            break;
+        case 'menu':
+            if (array_key_exists('menu', $patch)) {
+                if (!in_array($patch['menu'], ['top', 'footer', 'social'], true)) ve_admin_fail('Choose the top menu, the footer menu or the social links.');
+                $content['menu'] = $patch['menu'];
+            }
             break;
         case 'button':
             if (array_key_exists('label', $patch)) $content['label'] = $str(preg_replace('/\s+/u', ' ', (string) $patch['label']), 80);

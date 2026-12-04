@@ -79,13 +79,22 @@ if ($method === 'POST' && str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? 
 }
 $id = (int) ($in['id'] ?? $_GET['id'] ?? 0);
 
+// The page the editor shows (util.js sends it): re-rendered menu items mark its link as current.
+if ($shownId = (int) ($_SERVER['HTTP_X_VE_PAGE'] ?? 0)) {
+    $shown = q('SELECT * FROM pages WHERE id = ?', [$shownId])->fetch();
+    if ($shown) ve_current_page(['settings' => ve_json($shown['settings'])] + $shown);
+}
+
 /**
  * After a change at these items: sync the reusable component copies they belong to,
- * and return the other copies on page $pageId re-rendered (['synced' => [{id, html}]]).
+ * and return the other copies on page $pageId (and in a header/footer built from blocks) re-rendered (['synced' => [{id, html}]]).
  */
 function ve_api_sync(int $pageId, ?int ...$itemIds): array
 {
-    $copies = array_filter(ve_admin_component_sync(...$itemIds), fn($c) => $c['page_id'] === $pageId);
+    // Copies on $pageId and in the header and footer built from blocks (kept on their own pages, shown
+    // on every page). The editor skips any it does not show.
+    $shown = array_filter([$pageId, (int) ($_SERVER['HTTP_X_VE_PAGE'] ?? 0), ve_region_page('header'), ve_region_page('footer')]);
+    $copies = array_filter(ve_admin_component_sync(...$itemIds), fn($c) => in_array($c['page_id'], $shown, true));
     return $copies ? ['synced' => array_values(array_map(fn($c) => ['id' => $c['id'], 'html' => ve_admin_render($c['id'])], $copies))] : [];
 }
 
@@ -215,7 +224,7 @@ function ve_api_page_list(): array
         'slug'   => $p['slug'],
         'url'    => ve_url($p['slug'] === 'home' ? '' : $p['slug']),
         'locked' => in_array($p['slug'], ['home', '404'], true),
-    ], q("SELECT id, title, slug FROM pages ORDER BY slug = 'home' DESC, slug = '404', sort, title")->fetchAll());
+    ], q("SELECT id, title, slug FROM pages WHERE slug NOT LIKE '\\_%' ORDER BY slug = 'home' DESC, slug = '404', sort, title")->fetchAll());
 }
 
 /** New page with an empty section and the title as its heading. */
@@ -296,8 +305,9 @@ try {
             ve_api_out(['html' => ve_admin_render($id)] + ve_api_sync((int) ve_admin_item($id)['page_id'], $id));
 
         case 'POST item.add':
-            $pageId = (int) ($in['page_id'] ?? 0);
-            $newId = ve_admin_add_component($pageId, !empty($in['ref_id']) ? (int) $in['ref_id'] : null, (string) ($in['component'] ?? ''),
+            $refId = !empty($in['ref_id']) ? (int) $in['ref_id'] : null;
+            $pageId = ve_admin_target_page((int) ($in['page_id'] ?? 0), $refId);
+            $newId = ve_admin_add_component($pageId, $refId, (string) ($in['component'] ?? ''),
                 !empty($in['media_id']) ? (int) $in['media_id'] : null);
             ve_api_out(ve_api_placed($newId) + ve_api_sync($pageId, $newId));
 
@@ -325,7 +335,8 @@ try {
             ve_api_out(['component' => $component, 'html' => ve_admin_render($id)]);
 
         case 'POST component.place':
-            $newId = ve_admin_component_place((int) ($in['page_id'] ?? 0), !empty($in['ref_id']) ? (int) $in['ref_id'] : null, (int) ($in['component_id'] ?? 0));
+            $refId = !empty($in['ref_id']) ? (int) $in['ref_id'] : null;
+            $newId = ve_admin_component_place(ve_admin_target_page((int) ($in['page_id'] ?? 0), $refId), $refId, (int) ($in['component_id'] ?? 0));
             ve_api_out(ve_api_placed($newId));
 
         case 'POST component.rename':

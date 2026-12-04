@@ -11,7 +11,14 @@
  *          With no 'nav' setting yet, the top menu lists the published pages.
  *   header {"title"?, "show_title"?: bool, "tagline"?, "logo"?: media id, "menu_label"?, "close_label"?}
  *   footer {"text"?: plain text, {year} and {site} are replaced}
+ *   header/footer also {"layout"?: "template" | "custom"}
  * A page hides them with its settings 'hide_header' / 'hide_footer'.
+ *
+ * Layout "custom" (Phase 3, "built from blocks"): the region is ordinary items
+ * kept on a hidden system page (slug _header / _footer: never routed, never in
+ * menus), rendered on every page inside <header|footer data-ve-region>.
+ * The Menu and Logo & site name items (templates/items/menu.php, brand.php)
+ * bring the menus and the site name into it.
  *
  * Look and behaviour come from the installed component variants
  * (site/lib/components.php). A family that is not installed is not rendered.
@@ -200,33 +207,70 @@ function ve_header_settings(): array
     ];
 }
 
-function ve_render_header(array $page): string
-{
-    $state = ve_component_state('header');
-    if (!$state || !empty($page['settings']['hide_header'])) return '';
-    $h = ve_header_settings();
-    $logo = ve_logo_html($h['logo'], $h['show_title'] ? '' : $h['title']);
+/** Slug of the hidden page that holds a custom region's items. */
+const VE_REGION_PAGES = ['header' => '_header', 'footer' => '_footer'];
 
-    $nav = '';
+/** Id of the page holding a region's items, or null when it does not exist yet. */
+function ve_region_page(string $region): ?int
+{
+    static $ids = [];
+    if (!isset(VE_REGION_PAGES[$region])) return null;
+    if (empty($ids[$region])) { // a miss is asked again: the editor may create the page in this request
+        $ids[$region] = ((int) q('SELECT id FROM pages WHERE slug = ?', [VE_REGION_PAGES[$region]])->fetchColumn()) ?: null;
+    }
+    return $ids[$region];
+}
+
+/** The region's page id when it is set to "built from blocks" (layout custom), else null. */
+function ve_region_custom(string $region): ?int
+{
+    $s = ve_settings()[$region] ?? null;
+    return is_array($s) && ($s['layout'] ?? '') === 'custom' ? ve_region_page($region) : null;
+}
+
+/** A custom region: its items inside a landmark (display: contents, so a sticky section sticks to the page). */
+function ve_render_region(string $region, int $pageId): string
+{
+    $role = $region === 'header' ? 'banner' : 'contentinfo';
+    return sprintf('<%1$s class="ve-region ve-region--%1$s" role="%2$s" data-ve-region="%1$s">%3$s</%1$s>', $region, $role, ve_render_items($pageId));
+}
+
+/**
+ * The top menu as the installed nav variant (with its menu button), or '' when
+ * there are no links or no nav variant. $id must be unique on the page.
+ */
+function ve_render_top_nav(?array $page, string $id = 'nav-top', string $ariaLabel = 'Main'): string
+{
     $navState = ve_component_state('nav');
     $links = $navState ? ve_menu('top', $page) : [];
-    if ($links) {
-        $buttonState = ve_component_state('menu-button');
-        $button = ve_component_template('menu-button', $buttonState, [
-            'for'        => 'nav-top',
-            'class'      => $buttonState['class'] ?? '',
-            'label'      => $h['menu_label'],
-            'closeLabel' => $h['close_label'],
-            'logo'       => $logo,
-        ]);
-        $nav = ve_component_template('nav', $navState, [
-            'id'        => 'nav-top',
-            'class'     => $navState['class'],
-            'ariaLabel' => 'Main',
-            'button'    => $button,
-            'links'     => $links,
-        ]);
-    }
+    if (!$links) return '';
+    $h = ve_header_settings();
+    $buttonState = ve_component_state('menu-button');
+    $button = ve_component_template('menu-button', $buttonState, [
+        'for'        => $id,
+        'class'      => $buttonState['class'] ?? '',
+        'label'      => $h['menu_label'],
+        'closeLabel' => $h['close_label'],
+        'logo'       => ve_logo_html($h['logo'], $h['show_title'] ? '' : $h['title']),
+    ]);
+    return ve_component_template('nav', $navState, [
+        'id'        => $id,
+        'class'     => $navState['class'],
+        'ariaLabel' => $ariaLabel,
+        'button'    => $button,
+        'links'     => $links,
+    ]);
+}
+
+function ve_render_header(array $page): string
+{
+    if (!empty($page['settings']['hide_header'])) return '';
+    if ($regionPage = ve_region_custom('header')) return ve_render_region('header', $regionPage);
+    $state = ve_component_state('header');
+    if (!$state) return '';
+    $h = ve_header_settings();
+    $logo = ve_logo_html($h['logo'], $h['show_title'] ? '' : $h['title']);
+    $nav = ve_render_top_nav($page);
 
     return ve_component_template('header', $state, [
         'class'   => $state['class'],
@@ -240,8 +284,10 @@ function ve_render_header(array $page): string
 
 function ve_render_footer(array $page): string
 {
+    if (!empty($page['settings']['hide_footer'])) return '';
+    if ($regionPage = ve_region_custom('footer')) return ve_render_region('footer', $regionPage);
     $state = ve_component_state('footer');
-    if (!$state || !empty($page['settings']['hide_footer'])) return '';
+    if (!$state) return '';
     $settings = ve_settings();
     $f = is_array($settings['footer'] ?? null) ? $settings['footer'] : [];
     $site = (string) ($settings['site_name'] ?? ve_config()['site_name'] ?? '');

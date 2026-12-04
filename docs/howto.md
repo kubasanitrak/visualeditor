@@ -189,7 +189,9 @@ the **`uploads/` folder** (images and videos). Always move both together.
    source database ([section 1](#1-after-every-update-run-the-installer)).
 
 Admin accounts travel with the database. If you import a live database
-locally, log in with the live password.
+locally, log in with the live password. So do a header and footer built
+from blocks: they are kept as hidden pages (`_header`, `_footer`) in the
+`pages` table.
 
 ## 8. Writing a new migration (developers)
 
@@ -345,6 +347,33 @@ images, `<style>` blocks and anything that points outside the file are
 removed. Export SVGs with **presentation attributes** (Figma's default; in
 Illustrator: *Styles: Presentation Attributes*), otherwise colours set in a
 `<style>` block are lost.
+
+### Header and footer built from blocks
+
+Site → Header & footer → *Header layout* / *Footer layout*:
+
+- **Template**: the installed header/footer variant (setup tool), styled
+  in Site → Style.
+- **Built from blocks**: the owner arranges it on the page like a section
+  (rows, columns, text, buttons, images, reusable components). The first
+  switch creates starter blocks: logo & site name plus the top menu, or
+  copyright text plus the footer menu and social links. Switching back to
+  Template keeps the blocks for later.
+
+Two items exist for this (also usable on pages): **Menu** (top menu,
+footer menu or social links; the links themselves are edited in Site →
+Navigation) and **Logo & site name** (logo, title and tagline from Site →
+Header & footer). The top menu uses the installed nav variant and menu
+button, so it folds on small screens as in the template header; without a
+nav variant it is a plain list.
+
+The blocks are stored as items of a hidden page (`_header` / `_footer`,
+status draft, never routed or listed). The region renders on every page
+as `<header|footer class="ve-region" data-ve-region>` with
+`display: contents`, so a section set to Position › Sticky sticks to the
+whole page. A page's *Hide header/footer* setting hides them too. The last
+section of a region cannot be deleted (switch to Template instead).
+Removing `admin/` keeps them working: rendering is site code.
 
 ### Importing design tokens
 

@@ -18,6 +18,16 @@
       "tree": { "type": "button", "content": { "label": "Get in touch" } }
     },
     {
+      "id": "menu",
+      "label": "Menu",
+      "tree": { "type": "menu", "content": { "menu": "top" } }
+    },
+    {
+      "id": "brand",
+      "label": "Logo & site name",
+      "tree": { "type": "brand" }
+    },
+    {
       "id": "image",
       "label": "Image",
       "tree": { "type": "image", "content": {}, "classes": "fit-cover ratio-4-3" }

@@ -10,6 +10,9 @@ export async function api(action, { body, form, params } = {}) {
     for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, v);
 
     const opts = { method: body || form ? 'POST' : 'GET', headers: { 'X-VE-CSRF': config.csrf }, credentials: 'same-origin' };
+    // The page shown: an edit in the header or footer (kept on their own pages) returns this page's copies of a reusable component too.
+    const shown = Number(document.body.dataset.vePage) || 0;
+    if (shown) opts.headers['X-VE-Page'] = String(shown);
     if (form) opts.body = form;
     else if (body) {
         opts.headers['Content-Type'] = 'application/json';

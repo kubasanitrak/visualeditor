@@ -53,7 +53,7 @@ function ve_admin_chrome_data(): array
         'logo'     => $logo ? ve_admin_media_out($logo) : null,
         'site'     => $site,
         'pages'    => array_map(fn($p) => ['id' => (int) $p['id'], 'title' => $p['title'], 'slug' => $p['slug'], 'status' => $p['status']],
-                         q("SELECT id, title, slug, status FROM pages WHERE slug <> '404' ORDER BY sort, id")->fetchAll()),
+                         q("SELECT id, title, slug, status FROM pages WHERE slug <> '404' AND slug NOT LIKE '\\_%' ORDER BY sort, id")->fetchAll()),
         'networks' => VE_SOCIAL_NETWORKS,
         'installed'=> array_keys(ve_components()),
     ];
@@ -169,6 +169,7 @@ function ve_admin_chrome_update(array $in): void
         if (array_key_exists('title', $set))       $h['title'] = ve_admin_plain($set['title'], 120, 'The title');
         if (array_key_exists('tagline', $set))     $h['tagline'] = ve_admin_plain($set['tagline'], 160, 'The tagline');
         if (array_key_exists('show_title', $set))  $h['show_title'] = (bool) $set['show_title'];
+        if (array_key_exists('layout', $set))      $h['layout'] = ve_admin_region_layout('header', $set['layout']);
         if (array_key_exists('menu_label', $set))  $h['menu_label'] = ve_admin_plain($set['menu_label'], 30, 'The menu button text');
         if (array_key_exists('close_label', $set)) $h['close_label'] = ve_admin_plain($set['close_label'], 30, 'The close text');
         if (array_key_exists('logo', $set)) {
@@ -187,8 +188,51 @@ function ve_admin_chrome_update(array $in): void
         if (!is_array($in['footer'])) ve_admin_fail('Invalid footer.');
         $f = ve_admin_setting('footer') ?? [];
         if (array_key_exists('text', $in['footer'])) $f['text'] = ve_admin_plain($in['footer']['text'], 500, 'The footer text', true);
+        if (array_key_exists('layout', $in['footer'])) $f['layout'] = ve_admin_region_layout('footer', $in['footer']['layout']);
         ve_admin_setting_put('footer', $f);
     }
+}
+
+/**
+ * Header or footer layout: 'template' (the installed variant) or 'custom' (built
+ * from blocks). Switching to custom the first time creates its hidden page with
+ * starter blocks; switching back keeps those blocks for later.
+ */
+function ve_admin_region_layout(string $region, mixed $layout): string
+{
+    if (!in_array($layout, ['template', 'custom'], true)) ve_admin_fail('Choose Template or Built from blocks.');
+    if ($layout === 'custom' && !ve_region_page($region)) ve_admin_region_create($region);
+    return $layout;
+}
+
+/** The hidden page of a region (status draft, slug _header / _footer), with starter blocks. */
+function ve_admin_region_create(string $region): int
+{
+    $site = (string) (ve_settings()['site_name'] ?? ve_config()['site_name'] ?? '');
+    $col = fn(array ...$kids) => ['type' => 'col', 'children' => $kids];
+    $tree = $region === 'header'
+        ? ['type' => 'section', 'children' => [['type' => 'row', 'classes' => 'cols-2 align-center stack-never', 'children' => [
+            $col(['type' => 'brand']),
+            $col(['type' => 'menu', 'content' => ['menu' => 'top'], 'classes' => 'text-right']),
+          ]]]]
+        : ['type' => 'section', 'children' => [['type' => 'row', 'classes' => 'cols-3 align-center', 'children' => [
+            $col(['type' => 'text', 'content' => ['html' => '<p>© ' . date('Y') . ' ' . htmlspecialchars($site, ENT_QUOTES) . '</p>'], 'classes' => 'type-small']),
+            $col(['type' => 'menu', 'content' => ['menu' => 'footer'], 'classes' => 'text-center']),
+            $col(['type' => 'menu', 'content' => ['menu' => 'social'], 'classes' => 'text-right']),
+          ]]]];
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        q("INSERT INTO pages (slug, title, status, settings, sort) VALUES (?, ?, 'draft', '{}', 0)",
+            [VE_REGION_PAGES[$region], $region === 'header' ? 'Header (built from blocks)' : 'Footer (built from blocks)']);
+        $id = (int) $pdo->lastInsertId();
+        ve_admin_insert_tree($id, null, 10, $tree);
+        $pdo->commit();
+    } catch (Throwable $ex) {
+        $pdo->rollBack();
+        throw $ex;
+    }
+    return $id;
 }
 
 /** Fresh header and footer HTML for a page, after a change (for the live preview). */
@@ -197,6 +241,7 @@ function ve_admin_chrome_html(int $pageId): array
     ve_settings(true);
     $page = q('SELECT * FROM pages WHERE id = ?', [$pageId])->fetch() ?: ['id' => 0, 'slug' => ''];
     if (isset($page['settings'])) $page['settings'] = ve_json($page['settings']);
+    ve_current_page($page); // menu items mark the current page
     return ['header' => ve_render_header($page), 'footer' => ve_render_footer($page)];
 }
 

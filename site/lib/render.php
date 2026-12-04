@@ -308,12 +308,28 @@ function ve_theme_mode(array $theme): string
     return in_array($theme['mode'] ?? '', ['light', 'dark', 'auto'], true) ? $theme['mode'] : 'auto';
 }
 
+/** The page being rendered (menu items mark their current link). ve_render_page() sets it. */
+function ve_current_page(?array $set = null): ?array
+{
+    static $page = null;
+    if ($set !== null) $page = $set;
+    return $page;
+}
+
+/** All items of a page rendered, in order. */
+function ve_render_items(int $pageId): string
+{
+    $out = '';
+    foreach (ve_get_items($pageId) as $item) {
+        $out .= ve_render_item($item);
+    }
+    return $out;
+}
+
 function ve_render_page(array $page): string
 {
-    $body = '';
-    foreach (ve_get_items((int) $page['id']) as $item) {
-        $body .= ve_render_item($item);
-    }
+    ve_current_page($page);
+    $body = ve_render_items((int) $page['id']);
     return ve_template('layout', [
         'page'     => $page,
         'body'     => $body,

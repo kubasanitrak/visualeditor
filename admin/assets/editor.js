@@ -14,7 +14,12 @@ const html = document.documentElement;
 const main = document.querySelector('.ve-main') || document.body;
 const pageId = Number(document.body.dataset.vePage) || 0;
 const STORE_KEY = 've-admin-editing';
-const LABEL = { section: 'section', row: 'row', col: 'column', heading: 'heading', text: 'text', button: 'button', image: 'image', video: 'video' };
+const LABEL = { section: 'section', row: 'row', col: 'column', heading: 'heading', text: 'text', button: 'button', image: 'image', video: 'video', menu: 'menu', brand: 'logo & site name' };
+// Where items live: the page, and a header / footer built from blocks (kept on their own pages, shown on every page).
+const ROOTS = '.ve-main, [data-ve-region]';
+const inRoot = n => n?.closest?.(ROOTS) || null;
+const rootOf = n => inRoot(n) || main;
+const roots = () => [...document.querySelectorAll(ROOTS)];
 const CONTAINERS = ['section', 'row', 'col'];
 const PLAIN = (() => { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only'; })();
 
@@ -22,7 +27,7 @@ let editing = false;
 let selected = null;
 let components = [];
 
-const find = id => main.querySelector(`[data-ve-id="${CSS.escape(String(id))}"]`);
+const find = id => document.querySelector(`[data-ve-id="${CSS.escape(String(id))}"]`);
 const label = node => LABEL[node?.dataset.veType] || node?.dataset.veType || 'item';
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const stored = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -90,15 +95,14 @@ function setEditing(on) {
     store(STORE_KEY, on ? '1' : '0');
     if (on) {
         document.execCommand('defaultParagraphSeparator', false, 'p');
-        enhance(main);
-        reveal(main);
+        roots().forEach(r => { enhance(r); reveal(r); });
         enhanceChrome();
         refreshSlots();
     } else {
         document.activeElement?.blur?.();
         select(null);
         closeMenu();
-        teardown(main);
+        roots().forEach(teardown);
         teardownChrome();
         refreshSite(); // parallax and autoplay resume
     }
@@ -158,12 +162,15 @@ function refreshSite() {
 const fieldOf = t => t?.closest?.('[data-ve-admin-field]');
 const valueOf = f => (f.dataset.veAdminField === 'html' ? f.innerHTML : f.textContent.replace(/\s+/g, ' ').trim());
 
-main.addEventListener('focusin', e => {
+/** Listen on the whole document, for targets inside the page or a header/footer built from blocks. */
+const onItems = (type, fn) => document.addEventListener(type, e => { if (inRoot(e.target)) fn(e); });
+
+onItems('focusin', e => {
     const f = fieldOf(e.target);
     if (f) f.dataset.veAdminOrig = valueOf(f);
 });
 
-main.addEventListener('focusout', e => {
+onItems('focusout', e => {
     const f = fieldOf(e.target);
     if (!f || f.contains(e.relatedTarget)) return;
     const value = valueOf(f);
@@ -183,14 +190,14 @@ main.addEventListener('focusout', e => {
     }).catch(() => {});
 });
 
-main.addEventListener('keydown', e => {
+onItems('keydown', e => {
     const f = fieldOf(e.target);
     if (!f) return;
     if (e.key === 'Escape') { f.blur(); e.stopPropagation(); return; }
     if (e.key === 'Enter' && f.dataset.veAdminField !== 'html') { e.preventDefault(); f.blur(); }
 });
 
-main.addEventListener('paste', e => {
+onItems('paste', e => {
     const f = fieldOf(e.target);
     if (!f) return;
     e.preventDefault();
@@ -203,10 +210,10 @@ main.addEventListener('paste', e => {
 
 // Header texts editable in place; the footer text has {year}/{site} placeholders, so it is edited in the Site panel.
 const CHROME_FIELDS = { 'header.title': ['title', 'Site title'], 'header.tagline': ['tagline', 'Tagline'] };
-const chromeHeader = () => document.querySelector('header[data-ve-component="header"]');
+const CHROME_SEL = 'header[data-ve-component="header"] [data-ve-field], [data-ve-type=brand] [data-ve-field]';
 
 function enhanceChrome() {
-    chromeHeader()?.querySelectorAll('[data-ve-field]').forEach(n => {
+    document.querySelectorAll(CHROME_SEL).forEach(n => {
         const f = CHROME_FIELDS[n.dataset.veField];
         if (!f) return;
         n.contentEditable = PLAIN ? 'plaintext-only' : 'true';
@@ -237,6 +244,8 @@ document.addEventListener('focusout', e => {
     const value = f.textContent.replace(/\s+/g, ' ').trim();
     if (value === f.dataset.veAdminOrig) return;
     f.dataset.veAdminOrig = value;
+    // The same text elsewhere (the header and Logo & site name items) shows it at once.
+    document.querySelectorAll(`[data-ve-field="${CSS.escape(f.dataset.veField)}"]`).forEach(n => { if (n !== f) n.textContent = value; });
     queue(async () => {
         const r = await api('chrome.update', { body: { page: pageId, header: { [f.dataset.veAdminChrome]: value } } });
         // An emptied title falls back to the site name: show what the site shows.
@@ -265,33 +274,35 @@ document.addEventListener('click', e => {
 /** Fresh header/footer HTML from the server (Site panel changes): swap it in. */
 document.addEventListener('ve-admin:chrome', e => {
     const parts = [
-        ['header', 'header[data-ve-component="header"]', 'before'],
-        ['footer', 'footer[data-ve-component="footer"]', 'after'],
+        ['header', 'header[data-ve-component="header"], header[data-ve-region]', 'before'],
+        ['footer', 'footer[data-ve-component="footer"], footer[data-ve-region]', 'after'],
     ];
     for (const [key, selector, where] of parts) {
         if (typeof e.detail?.[key] !== 'string') continue;
         const old = document.querySelector(selector);
-        if (old?.contains(document.activeElement) && chromeFieldOf(document.activeElement)) continue; // owner is typing there
+        if (old?.contains(document.activeElement) && (chromeFieldOf(document.activeElement) || fieldOf(document.activeElement))) continue; // owner is typing there
+        if (selected && old?.contains(selected)) select(null);
         const next = e.detail[key].trim() ? fromHTML(e.detail[key]) : null;
         if (old && next) old.replaceWith(next);
         else if (old) old.remove();
         else if (next) main[where](next);
+        if (next?.matches('[data-ve-region]')) { reveal(next); if (editing) enhance(next); }
     }
-    if (editing) enhanceChrome();
+    if (editing) { enhanceChrome(); refreshSlots(); }
 });
 
 /* ---------- selection ---------- */
 
 const itembar = el('div.ve-admin-ui.ve-admin-itembar', { role: 'toolbar', 'aria-label': 'Item', hidden: true });
 
-main.addEventListener('click', e => {
+onItems('click', e => {
     if (!editing) return;
-    const link = e.target.closest('a');
-    if (link && main.contains(link)) e.preventDefault(); // edit link text instead of following it
+    if (e.target.closest('a')) e.preventDefault(); // edit link text instead of following it
+    if (e.target.closest('.nav-switch, .hamburger')) e.preventDefault(); // a menu item's button does not open the menu
     select(e.target.closest('[data-ve-id]'));
 });
 
-main.addEventListener('dblclick', e => {
+onItems('dblclick', e => {
     if (!editing) return;
     const item = e.target.closest('[data-ve-type=image], [data-ve-type=video]');
     if (item && !e.target.closest('figcaption')) replaceMedia(item);
@@ -299,7 +310,7 @@ main.addEventListener('dblclick', e => {
 
 document.addEventListener('click', e => {
     // A target no longer in the page was editor UI that re-rendered on this click (a chip), not a click outside.
-    if (editing && e.target.isConnected && !e.target.closest('.ve-admin-ui, .ve-main, dialog')) select(null);
+    if (editing && e.target.isConnected && !e.target.closest(`.ve-admin-ui, ${ROOTS}, dialog`)) select(null);
 });
 
 document.addEventListener('keydown', e => {
@@ -309,18 +320,18 @@ document.addEventListener('keydown', e => {
 });
 
 let hovered = null;
-main.addEventListener('mouseover', e => {
-    const item = editing ? e.target.closest('[data-ve-id]') : null;
+document.addEventListener('mouseover', e => {
+    const item = editing && inRoot(e.target) ? e.target.closest('[data-ve-id]') : null;
     if (item === hovered) return;
     hovered?.removeAttribute('data-ve-admin-hover');
     hovered = item;
     hovered?.setAttribute('data-ve-admin-hover', '');
 });
-main.addEventListener('mouseleave', () => { hovered?.removeAttribute('data-ve-admin-hover'); hovered = null; });
+document.documentElement.addEventListener('mouseleave', () => { hovered?.removeAttribute('data-ve-admin-hover'); hovered = null; });
 
 function select(node) {
     if (selected && selected !== node) selected.removeAttribute('data-ve-admin-selected');
-    selected = node && main.contains(node) ? node : null;
+    selected = node && inRoot(node) ? node : null;
     selected?.setAttribute('data-ve-admin-selected', '');
     renderItembar();
     document.dispatchEvent(new CustomEvent('ve-admin:select', { detail: selected }));
@@ -340,7 +351,7 @@ function renderItembar() {
         itembarLabel(selected),
         el('button.ve-admin-btn.ve-admin-icon-btn.ve-admin-grip', {
             type: 'button', title: 'Drag to move', 'aria-label': 'Drag to move (or use the arrows next to it)',
-            onpointerdown: e => startDrag(e, selected, { main, move: moveItem, onStart: () => { itembar.hidden = true; }, onEnd: renderItembar }),
+            onpointerdown: e => startDrag(e, selected, { main: rootOf(selected), move: moveItem, onStart: () => { itembar.hidden = true; }, onEnd: renderItembar }),
         }, icon('grip')),
         moveButtons(selected),
         parent ? iconButton('up', `Select the ${label(parent)} around it`, () => select(parent)) : null,
@@ -359,6 +370,9 @@ function renderItembar() {
             : null,
         type === 'button'
             ? el('button.ve-admin-btn', { type: 'button', title: 'Where the button leads', onclick: e => openLinkEditor(e.currentTarget) }, icon('link'), el('span', {}, 'Link'))
+            : null,
+        type === 'menu'
+            ? el('button.ve-admin-btn', { type: 'button', title: 'Which links it shows (edit the links in Site › Navigation)', onclick: e => openMenuChooser(e.currentTarget) }, icon('link'), el('span', {}, MENU_NAMES[selected.dataset.veMenu] || 'Menu'))
             : null,
         el('button.ve-admin-btn', { type: 'button', title: 'Style: colours, layout, animation', onclick: () => openStyle(selected) }, icon('style'), el('span', {}, 'Style')),
         iconButton('plus', 'Add after this', e => openAddMenu(e.currentTarget)),
@@ -421,7 +435,8 @@ function placeReusable(c) {
 
 /** Move earlier / later among its siblings (left / right for columns side by side). */
 function moveButtons(node) {
-    const box = node.parentElement.closest('[data-ve-id]') || main;
+    const root = rootOf(node);
+    const box = node.parentElement.closest('[data-ve-id]') || root;
     const sibs = childItems(box);
     const i = sibs.indexOf(node);
     const across = node.dataset.veType === 'col' && sibs.length > 1
@@ -429,7 +444,7 @@ function moveButtons(node) {
     const button = (dir, at) => {
         const b = iconButton(across ? (dir < 0 ? 'chevleft' : 'chevright') : (dir < 0 ? 'chevup' : 'chevdown'),
             across ? (dir < 0 ? 'Move left' : 'Move right') : (dir < 0 ? 'Move up' : 'Move down'),
-            () => moveItem(node, box === main ? null : box, at).catch(() => {}));
+            () => moveItem(node, box === root ? null : box, at).catch(() => {}));
         b.disabled = at < 0 || at >= sibs.length;
         return b;
     };
@@ -535,8 +550,9 @@ function replaceMedia(item) {
  */
 function moveItem(node, parent, index) {
     const id = Number(node.dataset.veId);
+    const root = rootOf(node);
     return queue(() => api('item.move', { body: { id, parent_id: parent ? Number(parent.dataset.veId) : null, index } })).then(() => {
-        const box = parent || main;
+        const box = parent || root;
         const sibs = childItems(box).filter(n => n !== node);
         if (sibs[index]) sibs[index].before(node);
         else if (sibs.length) sibs.at(-1).after(node);
@@ -592,22 +608,24 @@ function placeholderSlot(item) {
 /** Keep the slots in step with the page: add them to empty containers, drop them once something is inside. */
 function refreshSlots() {
     if (!editing) return;
-    for (const c of main.querySelectorAll(CONTAINER_SEL)) {
+    const all = sel => roots().flatMap(r => [...r.querySelectorAll(sel)]);
+    for (const c of all(CONTAINER_SEL)) {
         const slot = c.querySelector(':scope > .ve-admin-slot');
         const empty = !childItems(c).length;
         if (empty && !slot) c.append(containerSlot(c));
         else if (!empty && slot) slot.remove();
     }
-    for (const copy of main.querySelectorAll('[data-ve-instance]')) {
+    for (const copy of all('[data-ve-instance]')) {
         const name = reusableName(copy.dataset.veInstance);
         if (copy.dataset.veAdminName !== name) copy.dataset.veAdminName = name;
     }
-    for (const ph of main.querySelectorAll('[data-ve-type=image] .ve-placeholder, [data-ve-type=video] .ve-placeholder')) {
+    for (const ph of all('[data-ve-type=image] .ve-placeholder, [data-ve-type=video] .ve-placeholder')) {
         if (!ph.querySelector('.ve-admin-slot')) ph.append(placeholderSlot(ph.closest('[data-ve-id]')));
     }
 }
+// The whole body: the header and footer regions are outside .ve-main (and get replaced by Site panel changes).
 new MutationObserver(() => { cancelAnimationFrame(refreshSlots.raf); refreshSlots.raf = requestAnimationFrame(refreshSlots); })
-    .observe(main, { childList: true, subtree: true });
+    .observe(document.body, { childList: true, subtree: true });
 
 function openPicker(anchor, { kind = null, onPick }) {
     openPopover(anchor, mediaPicker({
@@ -761,6 +779,29 @@ function openAltEditor(anchor) {
 }
 
 /** Popover for a Button item's link: a page (optionally a section on it), a web address or an anchor. Saves with the button. */
+/* ---------- menu item: which links it shows ---------- */
+
+const MENU_NAMES = { top: 'Top menu', footer: 'Footer menu', social: 'Social links' };
+
+function openMenuChooser(anchor) {
+    if (menu && menuAnchor === anchor) { closeMenu(); return; }
+    const item = selected;
+    const id = Number(item.dataset.veId);
+    openPopover(anchor, [
+        el('p.ve-admin-menu-hint', {}, 'Show these links (edit them in Site › Navigation):'),
+        ...Object.entries(MENU_NAMES).map(([key, name]) => el('button.ve-admin-menu-item', {
+            type: 'button', role: 'menuitemradio', 'aria-checked': String(item.dataset.veMenu === key),
+            onclick: () => {
+                closeMenu();
+                if (item.dataset.veMenu === key) return;
+                queue(() => api('item.update', { body: { id, content: { menu: key } } }))
+                    .then(data => { const current = find(id); if (current) replaceItem(current, data.html); }, () => {});
+            },
+        }, icon(item.dataset.veMenu === key ? 'check' : 'link'), name)),
+        el('button.ve-admin-menu-item', { type: 'button', onclick: () => { closeMenu(); openSitePanel(pageId, 'nav'); } }, icon('site'), 'Edit the links…'),
+    ]);
+}
+
 async function openLinkEditor(anchor) {
     if (menu && menuAnchor === anchor) { closeMenu(); return; }
     closeMenu();

@@ -196,11 +196,29 @@ export async function renderHeaderFooterTab(box, pageId, reopen = () => {}) {
             ));
         const showTitle = el('input', { type: 'checkbox', checked: h.show_title !== false });
         showTitle.addEventListener('change', () => save({ header: { show_title: showTitle.checked } }));
+        // Template = the installed header/footer variant; Built from blocks = items edited on the page like any section.
+        const layout = region => {
+            const current = data[region].layout === 'custom' ? 'custom' : 'template';
+            const name = `ve-admin-layout-${region}`;
+            const option = (value, label) => {
+                const input = el('input', { type: 'radio', name, value, checked: current === value });
+                input.addEventListener('change', () => save({ [region]: { layout: value } }));
+                return el('label.ve-admin-check', {}, input, el('span', {}, label));
+            };
+            return el('fieldset.ve-admin-field.ve-admin-layout', {},
+                el('legend', {}, region === 'header' ? 'Header layout' : 'Footer layout'),
+                el('div.ve-admin-row', {}, option('template', 'Template'), option('custom', 'Built from blocks')),
+                el('small.ve-admin-muted', {}, current === 'custom'
+                    ? `Edit the ${region} on the page like a section: click any part of it. Add a Menu or Logo & site name from the Add menu, or place a reusable component. The settings below still fill in the logo, title and menu texts.`
+                    : `The ready-made ${region}${region === 'header' ? ' and menu style (Site › Style)' : ''}. Built from blocks lets you arrange it yourself; switching back keeps those blocks for later.`));
+        };
+        const custom = region => data[region].layout === 'custom';
         const footerText = el('textarea', { rows: 3, maxlength: 500 }, data.footer.text ?? '');
         footerText.addEventListener('change', () => save({ footer: { text: footerText.value } }));
 
         box.replaceChildren(
-            data.installed.includes('header') ? null : el('p.ve-admin-muted', {}, 'No header is installed on this site. The developer adds one with the setup tool.'),
+            layout('header'),
+            data.installed.includes('header') || custom('header') ? null : el('p.ve-admin-muted', {}, 'No header is installed on this site. The developer adds one with the setup tool.'),
             el('div.ve-admin-field', {}, el('span', {}, 'Logo'), logoBox,
                 el('small.ve-admin-muted', {}, 'An SVG works best: it takes the header’s text colour and blend mode.')),
             field('Site title', text(h.title, 120, v => save({ header: { title: v } }), { placeholder: data.site }),
@@ -211,8 +229,9 @@ export async function renderHeaderFooterTab(box, pageId, reopen = () => {}) {
                 field('Menu button', text(h.menu_label, 30, v => save({ header: { menu_label: v } }), { placeholder: 'Menu' })),
                 field('Close', text(h.close_label, 30, v => save({ header: { close_label: v } }), { placeholder: 'Close' }))),
             el('hr.ve-admin-rule'),
-            data.installed.includes('footer') ? null : el('p.ve-admin-muted', {}, 'No footer is installed on this site.'),
-            field('Footer text', footerText, '{year} and {site} are filled in automatically, e.g. © {year} {site}.'),
+            layout('footer'),
+            data.installed.includes('footer') || custom('footer') ? null : el('p.ve-admin-muted', {}, 'No footer is installed on this site.'),
+            custom('footer') ? null : field('Footer text', footerText, '{year} and {site} are filled in automatically, e.g. © {year} {site}.'),
         );
     };
     render();
