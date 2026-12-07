@@ -667,12 +667,21 @@ header/footer.
   treats the page and the regions as item roots; the Layers panel still
   shows the page only.*
 
-**Gate:** a new page is built from components alone.
+**Gate:** a new page is built from components alone. *Passed (Dec 7,
+2026).*
 
 ### Phase 4: Production-ready add-on
 
-- [ ] Build script that produces an upload package (admin core + site +
-  example config)
+- [x] Build script that produces an upload package (admin core + site +
+  example config). *Done (Dec 7, 2026): `admin/tools/build.php` (CLI,
+  PHP): a folder + zip in `build/`, from the git-tracked files only
+  (never `config/config.php`, uploads or local exports), without
+  developer parts (`admin/tools/`, SCSS sources, docs except howto).
+  Checks first: clean working tree (or `--force`), site.css newer than
+  its SCSS, every PHP file lints. `config/build.json` records the commit.
+  `--site-only` packs a detached site (no `admin/`). Tested: the package
+  installed into an empty database with the installer and served the
+  site; with `admin/` removed it still did.*
 
 - [ ] FTP deployment guide; DB import/export between localhost and live
 

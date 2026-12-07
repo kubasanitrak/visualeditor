@@ -124,9 +124,29 @@ logging in, the editor bar appears at the bottom of every page.
 
 Target: PHP 8.4, MariaDB 10.5, Apache with `mod_rewrite`.
 
-1. **Upload the files by FTP**: everything in the project folder except
-   `config/config.php`, `.git/` and `docs/`. Include `uploads/` (it is not
-   in git, so copy it from your local folder, not from a fresh clone).
+**Build the upload package first** (on your machine, MAMP's PHP):
+
+```bash
+/Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/build.php
+```
+
+It writes `build/visualeditor-<date>-<commit>/` and a `.zip` of it: only
+what the server needs (site, admin core, `config/config.example.php`,
+`uploads/demo/`, this manual), taken from the files committed in git. It
+leaves out `config/config.php`, your uploads, the developer tools
+(`admin/tools/`), SCSS sources and the rest of `docs/`. It refuses to
+build when there are uncommitted changes (`--force` builds anyway, the
+name then ends in `-dirty`), when `site/css/site.css` is older than its
+SCSS (recompile first, [section 9](#9-compiling-the-css-developers)) or
+when a PHP file has a syntax error. `config/build.json` in the package
+records the commit and date (the folder is not served). Options:
+`--site-only` (no `admin/`: a site with the editor removed, see
+[section 10](#10-removing-the-editor-from-a-site)), `--no-zip`.
+
+1. **Upload the package by FTP**: the contents of the `build/…` folder
+   (or unzip it on the server if the host's file manager can). Then copy
+   your `uploads/` folder over (except `.htaccess`, which is in the
+   package), unless you start empty.
 2. **Create the live database** in the hosting panel (collation
    `utf8mb4_unicode_ci`).
 3. **Create `config/config.php` on the server** from `config.example.php`:
@@ -148,7 +168,9 @@ Target: PHP 8.4, MariaDB 10.5, Apache with `mod_rewrite`.
 
 ## 6. Updating a live site
 
-1. Upload the changed files by FTP. For an editor update that is usually
+1. Upload the changed files by FTP; a fresh package (`build.php`, see
+   section 5) holds them all, and you can upload just the folders that
+   changed. For an editor update that is usually
    the whole `admin/` folder (replace it), plus any changed files in `site/`,
    `index.php` or `.htaccess`. After a style change that means the compiled
    `site/css/site.css` ([section 9](#9-compiling-the-css-developers)); the
