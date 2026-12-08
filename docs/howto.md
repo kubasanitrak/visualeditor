@@ -122,49 +122,81 @@ logging in, the editor bar appears at the bottom of every page.
 
 ## 5. First deploy to a live server
 
-Target: PHP 8.4, MariaDB 10.5, Apache with `mod_rewrite`.
+**The host needs:** PHP 8.1 or newer (tested: 8.4) with `pdo_mysql`,
+`mbstring`, `json` and `dom` (cleans SVG uploads); `gd` is optional
+(thumbnails; without it the editor shows the full images). MySQL 5.7+ or
+MariaDB 10.5+. Apache with `mod_rewrite` and `.htaccess` allowed
+(`AllowOverride All`); most shared hosting has all of this. FTP access
+and phpMyAdmin (or SSH) for the database.
 
-**Build the upload package first** (on your machine, MAMP's PHP):
+**On your machine** (MAMP's PHP; commit your work first):
 
 ```bash
 /Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/build.php
 ```
 
-It writes `build/visualeditor-<date>-<commit>/` and a `.zip` of it: only
-what the server needs (site, admin core, `config/config.example.php`,
-`uploads/demo/`, this manual), taken from the files committed in git. It
-leaves out `config/config.php`, your uploads, the developer tools
-(`admin/tools/`), SCSS sources and the rest of `docs/`. It refuses to
-build when there are uncommitted changes (`--force` builds anyway, the
-name then ends in `-dirty`), when `site/css/site.css` is older than its
-SCSS (recompile first, [section 9](#9-compiling-the-css-developers)) or
-when a PHP file has a syntax error. `config/build.json` in the package
+```bash
+/Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/db.php export --with-users --gz
+```
+
+The first command builds the upload package: `build/visualeditor-<date>-<commit>/`
+and a `.zip` of it, with only what the server needs (site, admin core,
+`config/config.example.php`, `uploads/demo/`, this manual), taken from the
+files committed in git. It leaves out `config/config.php`, your uploads,
+the developer tools (`admin/tools/`), SCSS sources and the rest of
+`docs/`. It refuses to build when there are uncommitted changes (`--force`
+builds anyway, the name then ends in `-dirty`), when `site/css/site.css`
+is older than its SCSS (recompile first, [section 9](#9-compiling-the-css-developers))
+or when a PHP file has a syntax error. `config/build.json` in the package
 records the commit and date (the folder is not served). Options:
 `--site-only` (no `admin/`: a site with the editor removed, see
 [section 10](#10-removing-the-editor-from-a-site)), `--no-zip`.
 
-1. **Upload the package by FTP**: the contents of the `build/…` folder
-   (or unzip it on the server if the host's file manager can). Then copy
-   your `uploads/` folder over (except `.htaccess`, which is in the
-   package), unless you start empty.
-2. **Create the live database** in the hosting panel (collation
-   `utf8mb4_unicode_ci`).
-3. **Create `config/config.php` on the server** from `config.example.php`:
-   live database name, user, password, host (usually `localhost`), port
-   (usually `3306`), `debug => false`, and the admin email + hash.
-   Leave `base_url` as `null` unless the site lives somewhere unusual.
-4. **Fill the database.** Pick one:
-   - **Start from your local content (recommended).** Export the local
-     database in phpMyAdmin and import it on live
-     ([section 7](#7-moving-content-between-local-and-live)). It already
-     contains `schema_migrations`, so live is up to date in one step.
-   - **Start empty** with the installer (needs SSH, see section 6). Note
-     that `002_seed_demo` puts the demo pages in; edit or delete them in
-     the editor afterwards.
-5. Make sure `uploads/` is **writable** by PHP (permissions 755 or 775,
-   depending on the host), or uploads will fail.
-6. Open the site, then `/admin/`, log in, and edit something small to check
-   saving works.
+The second command writes your local content to `build/db/<database>-<date>.sql.gz`
+([section 7](#7-moving-content-between-local-and-live)). `--with-users`
+takes your admin account along, so you log in on live with your local
+password; leave it out if you create the account on live instead.
+
+**On the server:**
+
+1. **Upload the package by FTP**: the *contents* of the `build/visualeditor-…`
+   folder into the site's web folder (or upload the zip and unzip it in
+   the host's file manager). Include the dot-file `.htaccess`; some FTP
+   clients hide dot-files, so check it arrived.
+2. **Upload your media**: your local `uploads/` folder into `uploads/` on
+   the server (except `uploads/.htaccess`, which the package has). Fonts
+   live in `uploads/fonts/`, logos and images in dated folders.
+3. **Make `uploads/` writable** by PHP: permissions 755, or 775 if
+   uploads fail (it depends on the host). The folders inside too.
+4. **Create the database** in the hosting panel, collation
+   `utf8mb4_unicode_ci`, with a user that has all rights on it.
+5. **Create `config/config.php`** from `config/config.example.php` (copy it
+   locally, edit, upload): the live database name, user, password, host
+   (usually `localhost`), port (usually `3306`), `debug => false`. The
+   `admin` block is only used by the installer (below); with
+   `--with-users` you can leave it as it is. `base_url` stays `null`
+   unless the site lives somewhere unusual. Never upload your local
+   `config.php`.
+6. **Fill the database**: phpMyAdmin → the new database → *Import* →
+   choose the `.sql.gz` from `build/db/` → *Import*. It holds the
+   migration log too, so live is up to date in one step.
+   *Starting empty instead* (no local content): run the installer over SSH
+   (`php admin/install.php`): it creates the tables, the demo pages
+   (`002_seed_demo`; delete or edit them afterwards) and the admin account
+   from `config.php`.
+7. **Check** ([checklist below](#after-a-deploy-checklist)).
+
+### After a deploy: checklist
+
+- The home page and one more page open; an unknown address shows the 404
+  page (this tests `.htaccess` and `mod_rewrite`).
+- Images, fonts and the logo show (`uploads/` arrived).
+- `/config/config.php` in the browser is refused (403), not downloaded.
+- `/admin/` → log in → edit something small, reload: it stayed. Upload an
+  image: it works (`uploads/` writable).
+- Turn on HTTPS in the hosting panel if it is not on yet. Login works
+  without it, but the password and the login cookie then travel
+  unencrypted (over HTTPS the cookie is marked secure automatically).
 
 ## 6. Updating a live site
 
@@ -195,25 +227,59 @@ the steps above.
 
 ## 7. Moving content between local and live
 
-Content lives in two places: the **database** (pages, text, settings) and
-the **`uploads/` folder** (images and videos). Always move both together.
+Content lives in two places: the **database** (pages, text, settings,
+reusable components, a header/footer built from blocks) and the
+**`uploads/` folder** (images, videos, fonts, logo). Always move both
+together, and in the same direction.
 
-**Local → live** (or live → local, the other way round):
+On your machine the tool `admin/tools/db.php` does the database side
+(MAMP's PHP); on live, phpMyAdmin does it. A dump holds only this site's
+tables, so other software sharing the live database is never touched.
 
-1. phpMyAdmin on the source: select the database, *Export*, format SQL,
-   default options. Save the `.sql` file.
-2. phpMyAdmin on the target: select the (empty or to-be-replaced) database,
-   *Import*, choose the file. To replace existing content, drop the old
-   tables first.
-3. Copy the `uploads/` folder over by FTP (except `.htaccess`, which is
-   already there).
-4. Run the installer on the target if the code there is newer than the
-   source database ([section 1](#1-after-every-update-run-the-installer)).
+**Local → live** (you built or changed the site locally):
 
-Admin accounts travel with the database. If you import a live database
-locally, log in with the live password. So do a header and footer built
-from blocks: they are kept as hidden pages (`_header`, `_footer`) in the
-`pages` table.
+```bash
+/Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/db.php export --gz
+```
+
+1. The export goes to `build/db/<database>-<date>.sql.gz`. It warns about
+   links to `http://localhost…` in the content: fix those in the editor
+   (link to the page instead) and export again.
+2. **Admin accounts are not in it** (unless `--with-users`), so importing
+   it keeps the live passwords.
+3. On live, phpMyAdmin → the site's database → *Import* → the file →
+   *Import*. The site's tables are replaced; the live admin accounts stay.
+4. Upload `uploads/` by FTP (new files are enough; never overwrite
+   `uploads/.htaccess`).
+
+**Live → local** (the owner edited the live site; you want it locally):
+
+1. On live, phpMyAdmin → the site's database → *Export* → *Quick*, format
+   SQL → *Export*. (Big site: *Custom* → compression *gzipped*.)
+2. Download `uploads/` from live by FTP into your local `uploads/`.
+3. Import locally:
+   ```bash
+   /Applications/MAMP/bin/php/php8.2.0/bin/php admin/tools/db.php import ~/Downloads/live_db.sql --keep-users
+   ```
+   It asks you to type the local database name to confirm. It first
+   writes a full backup of the local database to `build/db/…-before-import-….sql.gz`
+   (restore it with `db.php import <backup> --yes`). `--keep-users` keeps
+   your local admin accounts; without it the live accounts come along and
+   you log in with the live password. `USE` / `CREATE DATABASE` lines in a
+   phpMyAdmin export are skipped, so it always lands in the local database.
+4. If your local code is newer, the tool lists the migrations the imported
+   database lacks: run the installer
+   ([section 1](#1-after-every-update-run-the-installer)).
+
+**Order when code and content both change:** upload the new code first
+and apply its migrations on live (section 6), then import content that
+was exported from a database with the same migrations. An older dump
+imported into newer code works too; run the installer after it.
+
+**Rules:** never edit the same site on both sides at once (an import
+replaces everything, it does not merge). The dumps in `build/db/` contain
+the whole site and, with `--with-users`, password hashes: keep them out
+of shared folders and email. `build/` is ignored by git.
 
 ## 8. Writing a new migration (developers)
 
@@ -539,4 +605,9 @@ rename it back.
 | Uploads fail with *not writable* | `uploads/` permissions on the server | Make it writable by PHP (755 or 775). |
 | Uploads fail with *too large* | PHP limits `upload_max_filesize` / `post_max_size`, or `upload_max_mb` in config | Raise the limit in the hosting panel or `config.php`. |
 | Old page address shows 404 instead of redirecting | `003_redirects` not applied on that database | Apply it ([section 6](#6-updating-a-live-site)). |
+| phpMyAdmin import: *file too large* | Its upload limit | Export with `--gz` (5–10× smaller); or raise the limit in the hosting panel. |
+| phpMyAdmin import: *Unknown collation utf8mb4_0900_ai_ci* | A dump made by MySQL 8's phpMyAdmin, imported into MariaDB | Import with `db.php`, or replace `utf8mb4_0900_ai_ci` with `utf8mb4_unicode_ci` in the file; `db.php export` already writes it that way. |
+| `db.php import` stops: *Cannot add foreign key constraint* | The file holds only some of the site's tables | Restore the backup it names (`db.php import <backup> --yes`) and export the whole database. |
+| Links on live go to `localhost` | Absolute local links typed into text | Change them to page links in the editor; `db.php export` lists them. |
+| Live login fails after an import | The dump carried other admin accounts (`--with-users`, or a phpMyAdmin export) | Log in with the password from the source site, or import again with `--keep-users` / without `--with-users`. |
 | Editor bar missing after login | Old cached page, or `admin/` folder missing | Reload; check `admin/bootstrap.php` exists. |

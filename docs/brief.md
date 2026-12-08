@@ -683,7 +683,17 @@ header/footer.
   installed into an empty database with the installer and served the
   site; with `admin/` removed it still did.*
 
-- [ ] FTP deployment guide; DB import/export between localhost and live
+- [x] FTP deployment guide; DB import/export between localhost and live.
+  *Done (Dec 7, 2026): docs/howto.md §5 (host requirements, package,
+  upload, config, database, after-deploy checklist) and §7 (both
+  directions). `admin/tools/db.php` (CLI) + `admin/lib/dbdump.php` (pure
+  PHP, no mysqldump): `export` writes only the project's tables (from the
+  migrations), phpMyAdmin-importable, gzip optional, MySQL 8 collations
+  written as utf8mb4_unicode_ci for MariaDB, admin accounts only with
+  `--with-users`, warns about absolute localhost links; `import` takes its
+  own dumps or a phpMyAdmin export of live (skips USE / CREATE DATABASE,
+  `--keep-users`), confirms by database name, backs up the local database
+  first and lists pending migrations. Live side: phpMyAdmin.*
 
 - [ ] Admin core versioning + update mechanism with migrations
 
