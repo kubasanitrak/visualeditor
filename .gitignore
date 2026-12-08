@@ -4,3 +4,4 @@ uploads/*
 !uploads/demo/
 .DS_Store
 /build/
+/config/backups/

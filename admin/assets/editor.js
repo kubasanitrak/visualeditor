@@ -77,6 +77,9 @@ const bar = el('div.ve-admin-ui.ve-admin-bar', { role: 'toolbar', 'aria-label': 
         el('button.ve-admin-btn', { type: 'button', title: 'Whole site: colours, typography, header and menu style, navigation, header and footer', onclick: () => openSitePanel(pageId) }, icon('site'), el('span', {}, 'Site')),
         stateEl,
     ),
+    config.update && el('a.ve-admin-btn.ve-admin-update-link', { href: config.update.url,
+        title: config.update.state === 'update' ? 'New editor code was uploaded: apply its database changes' : 'The database is newer than the editor code on this server' },
+        el('span', {}, config.update.state === 'update' ? 'Update' : 'Version mismatch')),
     iconButton('logout', `Log out (${config.user})`, logout),
 );
 

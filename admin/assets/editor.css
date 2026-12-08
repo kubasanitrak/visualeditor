@@ -486,3 +486,17 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 .ve-admin-layout { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ve-admin-layout legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
 .ve-admin-layout .ve-admin-row { gap: 16px; }
+
+/* ---------- update page (admin/update.php) ---------- */
+.ve-admin-update { width: min(460px, 100%); }
+.ve-admin-update p { margin: 0; line-height: 1.45; }
+.ve-admin-update code { font-size: 12px; background: #f3f3f3; padding: 1px 4px; border-radius: 4px; }
+.ve-admin-update-versions { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
+.ve-admin-update-versions dt { color: var(--ve-admin-muted); }
+.ve-admin-update-versions dd { margin: 0; font-weight: 600; }
+.ve-admin-update-list { margin: 0; padding-left: 18px; }
+.ve-admin-update-log { margin: 0; padding: 10px; max-height: 200px; overflow: auto; background: #f6f6f6; border-radius: 6px; font-size: 12px; white-space: pre-wrap; }
+.ve-admin-update-ok { color: var(--ve-admin-ok); }
+.ve-admin-login label.ve-admin-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+.ve-admin-login .ve-admin-check input { width: auto; }
+.ve-admin-bar .ve-admin-update-link { color: var(--ve-admin-danger); text-decoration: none; }

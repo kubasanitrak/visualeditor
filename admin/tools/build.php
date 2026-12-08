@@ -18,7 +18,7 @@
  * Before packing it checks: every PHP file lints, site.css is newer than the
  * SCSS it is compiled from, and (unless --force) the working tree is clean,
  * so the package matches a commit. config/build.json in the package records
- * the commit and date.
+ * the commit, date and admin core version (admin/version.php).
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -94,8 +94,19 @@ if ($bad) fail("PHP syntax errors in:\n  " . implode("\n  ", $bad));
 
 /* ---------- pack ---------- */
 
+require_once "$root/admin/version.php";
+$version = VE_CORE_VERSION;
+if (!$siteOnly) {
+    // Admin code that changed after the last version bump would ship under an old number.
+    $bump = git('log -1 --format=%H -- admin/version.php');
+    $since = $bump ? array_filter(explode("\n", (string) git("diff --name-only $bump HEAD -- admin ':!admin/tools'"))) : [];
+    if ($since) {
+        note("Note: admin/ changed since version $version was set (" . count($since) . " file(s), e.g. " . reset($since) . ").\n"
+           . "      For a release to live sites, raise VE_CORE_VERSION in admin/version.php and commit.");
+    }
+}
 $commit = git('rev-parse --short HEAD') ?: 'unknown';
-$name = 'visualeditor-' . ($siteOnly ? 'site-' : '') . date('Ymd') . '-' . $commit . ($dirty ? '-dirty' : '');
+$name = 'visualeditor-' . ($siteOnly ? 'site-' : "$version-") . date('Ymd') . '-' . $commit . ($dirty ? '-dirty' : '');
 $outDir = "$root/build/$name";
 if (is_dir($outDir)) {
     // A rebuild of the same commit replaces the old one.
@@ -116,6 +127,7 @@ foreach (['uploads'] as $dir) if (!is_dir("$outDir/$dir")) mkdir("$outDir/$dir",
 
 $info = [
     'package'  => $siteOnly ? 'site' : 'full',
+    'version'  => $siteOnly ? null : $version,
     'commit'   => git('rev-parse HEAD') ?: null,
     'dirty'    => (bool) $dirty,
     'built_at' => gmdate('c'),

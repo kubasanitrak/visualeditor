@@ -695,7 +695,19 @@ header/footer.
   `--keep-users`), confirms by database name, backs up the local database
   first and lists pending migrations. Live side: phpMyAdmin.*
 
-- [ ] Admin core versioning + update mechanism with migrations
+- [x] Admin core versioning + update mechanism with migrations
+  *Done (Dec 8, 2026). Decision: updates arrive by FTP upload of `admin/`
+  (no download from a central source; closes the open question).
+  `VE_CORE_VERSION` in `admin/version.php` (0.4.0); the database records the
+  version that last updated it (setting `core`). `admin/lib/migrate.php` is
+  the one migrations runner (installer and Update page). `admin/update.php`
+  (logged-in owner, live too): code vs database version, pending
+  migrations, backup to `config/backups/` (5 kept, denied to the web) then
+  migrate; refuses nothing silently (backup failure stops it unless "I have
+  my own backup"); warns when the database is newer than the code. The
+  editor bar shows Update / Version mismatch. build.php names the package
+  with the version and notes admin/ changes since the last bump. Changelog
+  and release steps in howto §6.*
 
 - [ ] Detach procedure, tested: remove /admin/, site keeps working
 
@@ -728,8 +740,8 @@ leaves it intact.
 - [ ] Rendering on detach: keep PHP rendering from the DB, or export
   static HTML when a project ends?
 
-- [ ] Admin core updates: manual FTP copy, or a version check that pulls
-  updates from a central source?
+- [x] Admin core updates: manual FTP copy, or a version check that pulls
+  updates from a central source? *FTP upload + Update page (Dec 8, 2026).*
 
 - [ ] Media: generate resized versions and WebP on upload (needs
   GD/Imagick on the host)?

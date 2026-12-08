@@ -32,43 +32,25 @@ try {
     exit(1);
 }
 
-$pdo->exec('CREATE TABLE IF NOT EXISTS schema_migrations (
-    version    VARCHAR(191) NOT NULL PRIMARY KEY,
-    applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+require __DIR__ . '/lib/migrate.php';
 
-$applied = $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
-$files = glob(__DIR__ . '/migrations/*.sql');
-sort($files);
-
-$ran = 0;
-foreach ($files as $file) {
-    $version = basename($file, '.sql');
-    if (in_array($version, $applied, true)) {
-        out("skip  $version (already applied)");
-        continue;
-    }
-
-    $sql = file_get_contents($file);
-    // Drop comment lines, then split on semicolons that end a line.
-    $sql = preg_replace('/^\s*--.*$/m', '', $sql);
-    $statements = array_filter(array_map('trim', preg_split('/;\s*(\r?\n|$)/', $sql)));
-
-    try {
-        foreach ($statements as $statement) {
-            $pdo->exec($statement);
-        }
-        q('INSERT INTO schema_migrations (version) VALUES (?)', [$version]);
-        out("apply $version (" . count($statements) . ' statements)');
-        $ran++;
-    } catch (PDOException $ex) {
-        out("FAILED $version: " . $ex->getMessage());
-        out('Fix the migration and run the installer again. Already applied migrations stay applied.');
-        exit(1);
+out('Admin core ' . VE_CORE_VERSION);
+$applied = ve_migrations_applied();
+foreach (ve_migrations_all() as $name) {
+    if (in_array($name, $applied, true)) {
+        out("skip  $name (already applied)");
     }
 }
-
+$result = ve_migrations_run('out');
+if ($result['failed']) {
+    out('Fix the migration and run the installer again. Already applied migrations stay applied.');
+    exit(1);
+}
+$ran = count($result['applied']);
 out($ran ? "Done. $ran migration(s) applied." : 'Database is up to date.');
+foreach (ve_migrations_status()['unknown'] as $name) {
+    out("note  $name is applied but not in admin/migrations/: this database was updated by newer code.");
+}
 
 // First admin account from config (email + password hash). Never overwrites an existing user.
 $admin = ve_config()['admin'] ?? null;

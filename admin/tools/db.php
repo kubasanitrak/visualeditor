@@ -59,13 +59,11 @@ try {
 /** Dump to a file (gzipped when the name ends in .gz). */
 function dump_to(string $file, array $opts): array
 {
-    if (!is_dir(dirname($file)) && !mkdir(dirname($file), 0755, true)) fail('Cannot create ' . dirname($file));
-    $gz = str_ends_with($file, '.gz');
-    $fh = $gz ? gzopen($file, 'wb6') : fopen($file, 'wb');
-    if (!$fh) fail("Cannot write $file");
-    $r = ve_dump_write($fh, $opts);
-    $gz ? gzclose($fh) : fclose($fh);
-    return $r;
+    try {
+        return ve_dump_file($file, $opts);
+    } catch (RuntimeException $ex) {
+        fail($ex->getMessage());
+    }
 }
 
 $rel = fn(string $f) => str_starts_with($f, $root . '/') ? substr($f, strlen($root) + 1) : $f;

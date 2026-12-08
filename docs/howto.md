@@ -41,8 +41,10 @@ Mac is 7.4 and too old):
 /Applications/MAMP/bin/php/php8.2.0/bin/php admin/install.php
 ```
 
-**Live**: see [Updating a live site](#6-updating-a-live-site). The browser
-installer only answers on localhost, so live needs SSH or phpMyAdmin.
+**Live**: log in and open the **Update** link in the editor bar (or
+`/admin/update.php`), see [Updating a live site](#6-updating-a-live-site).
+The browser installer itself only answers on localhost. A logged-in owner
+sees the same Update link locally when migrations are pending.
 
 What it prints:
 
@@ -209,21 +211,54 @@ password; leave it out if you create the account on live instead.
    server never compiles SCSS. After running setup, upload `site/components/`,
    `site/js/`, `site/project.json` and `site/css/site.css`. Never overwrite `config/config.php` or
    `uploads/`.
-2. Check the [migration log](#2-migration-log) for migrations the live
-   database does not have yet (compare with its `schema_migrations` table).
-3. Apply them, one of two ways:
-   - **With SSH**: `cd` to the site folder and run `php admin/install.php`.
-   - **Without SSH (phpMyAdmin only)**: for each missing migration, in order,
-     open `admin/migrations/NNN_name.sql`, paste its SQL into phpMyAdmin's
-     SQL tab and run it. Then record it, so the installer knows later:
-     ```sql
-     INSERT INTO schema_migrations (version) VALUES ('003_redirects');
-     ```
-4. Reload the site, log in, and check that editing still works.
+2. Log in on the live site. When the uploaded editor code is newer than the
+   database, the editor bar shows a red **Update** link. Open it, or go
+   straight to `/admin/update.php`.
+3. The Update page shows the editor code version, the version recorded in the
+   database and the database changes (migrations) still to apply. Press
+   **Back up and update**: it saves a backup of the whole database to
+   `config/backups/` (the 5 newest are kept; the folder is never served to
+   the web) and applies the migrations in order.
+   - *The backup could not be written*: PHP cannot write into `config/`.
+     Make it writable in the FTP client, or export the database in
+     phpMyAdmin yourself, tick **I have my own backup** and press the
+     button again.
+   - *Migration … failed*: the ones before it stay applied. Note the message,
+     restore the backup if the site misbehaves (phpMyAdmin → Import, the
+     `.sql.gz` from `config/backups/`), and fix the cause.
+   - *Database was updated by newer editor code*: older files were uploaded
+     over newer ones. Upload the newer `admin/` folder again.
+4. Reload the site and check that editing still works.
 
-A live-friendly installer (run from the browser once logged in) is planned
-for Phase 4 (*admin core versioning + update mechanism*). Until then, use
-the steps above.
+With SSH, `php admin/install.php` in the site folder does the same without
+the backup. Without the Update page (very old sites, or `admin/` removed),
+apply migrations by hand in phpMyAdmin: for each missing one, in order, run
+the SQL of `admin/migrations/NNN_name.sql`, then record it:
+
+```sql
+INSERT INTO schema_migrations (version) VALUES ('003_redirects');
+```
+
+### Versions and releases (developers)
+
+The admin core version is `VE_CORE_VERSION` in `admin/version.php`
+(MAJOR.MINOR.PATCH). The database remembers which version last updated it
+(setting `core`), so the Update page knows when new code arrived.
+
+To release an editor update to live sites:
+
+1. Raise `VE_CORE_VERSION` (PATCH for fixes, MINOR for features or a new
+   migration, MAJOR when an update needs manual steps) and add a row to the
+   changelog below.
+2. Commit, then `php admin/tools/build.php`. The package is named
+   `visualeditor-<version>-<date>-<commit>` and `config/build.json` records
+   the version. The build notes when `admin/` changed after the last bump.
+3. On each site: upload `admin/` (replace the folder) and any changed
+   `site/` files, then run the Update page (above).
+
+| Version | Date         | Changes                                                                 |
+|---------|--------------|-------------------------------------------------------------------------|
+| 0.4.0   | Dec 8, 2026  | First numbered version: Update page, version record (no new migration). |
 
 ## 7. Moving content between local and live
 
@@ -599,7 +634,9 @@ rename it back.
 |---|---|---|
 | `Database error … Run admin/install.php` on the site | Tables missing (new database) | Run the installer. |
 | `Cannot connect to the database` from the installer | Wrong values in `config/config.php`, or MySQL not running | Check host, port, name, user, password; start MAMP. |
-| `Installer is available on localhost only.` | Opened `install.php` on the live server | Use SSH or phpMyAdmin ([section 6](#6-updating-a-live-site)). |
+| `Installer is available on localhost only.` | Opened `install.php` on the live server | Log in and use `/admin/update.php` ([section 6](#6-updating-a-live-site)). |
+| Red **Update** link in the editor bar | New editor code is on the server, its database changes are not | Open it and press **Back up and update** ([section 6](#6-updating-a-live-site)). |
+| **Version mismatch** in the editor bar | Older `admin/` files were uploaded over newer ones | Upload the newer `admin/` folder again. |
 | PHP syntax errors when running the installer from Terminal | System `php` (7.4) instead of MAMP's | Use `/Applications/MAMP/bin/php/php8.2.0/bin/php`. |
 | Login says *Wrong email or password* for a known account | Hash in `config.php` changed after the account existed | Update the hash in the `users` table ([section 4](#4-admin-accounts-and-passwords)). |
 | Uploads fail with *not writable* | `uploads/` permissions on the server | Make it writable by PHP (755 or 775). |

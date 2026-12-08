@@ -17,7 +17,8 @@ Container queries done: `.ve-section` / `.ve-col` are named containers `section`
 Header/footer built from blocks done: settings `header.layout` / `footer.layout` = `template|custom`; custom = items on a hidden page `_header` / `_footer` (`VE_REGION_PAGES`, `ve_region_page()`, `ve_region_custom()`, `ve_render_region()` in `site/lib/chrome.php`; created with starter blocks by `ve_admin_region_create()`), rendered as `<header|footer class="ve-region" data-ve-region>`; item types `menu` (content `{menu: top|footer|social}`, top = `ve_render_top_nav()` with a per-item id) and `brand`; `ve_current_page()` (render.php) marks current links. `item.add` / `component.place` add to the selected item's own page (`ve_admin_target_page()`); the editor sends the shown page as header `X-VE-Page`, so synced copies come back for the page and both regions. Editor item roots: `ROOTS = '.ve-main, [data-ve-region]'` (`inRoot()`, `rootOf()`, document-level listeners via `onItems()`).
 - **Phase 4 in progress** (production-ready add-on). Upload package done: `admin/tools/build.php` (git-tracked files only, a whitelist of roots minus `admin/tools/`, `*.scss`; checks clean tree / CSS freshness / lint; `config/build.json`; `--site-only`, `--no-zip`, `--force`), output in `build/` (git-ignored).
 Deploy guide + DB moves done: `admin/tools/db.php export|import` over `admin/lib/dbdump.php` (`ve_dump_write()`, `ve_sql_statements()` splitter, `ve_sql_import()`, `ve_dump_local_links()`; tables = those the migrations create + schema_migrations; users only with `--with-users`; import backs up to `build/db/` first). Guide: howto §5 and §7.
-- **Next:** Phase 4: admin core versioning + update mechanism with migrations.
+Core versioning done: `VE_CORE_VERSION` in `admin/version.php` (bump per release + changelog row in howto §6), setting `core` = {version, updated_at}; `admin/lib/migrate.php` (`ve_migrations_status|run()`, `ve_core_state()` -> `update|newer-db|null`) shared by `install.php` and `admin/update.php` (logged-in owner, backs up to `config/backups/` first, git-ignored); bootstrap passes `config.update`, editor bar shows the link. Updates arrive by FTP (no remote download).
+- **Next:** Phase 4: detach procedure, tested.
 
 ## Hard constraints
 
@@ -64,7 +65,7 @@ Component variants: `site/lib/components.php` reads what setup installed (`site/
 
 - Operator manual (install, update, deploy, passwords, migrations): `docs/howto.md`. Keep it current when a step changes.
 
-- Install / migrate: http://localhost:8888/visualeditor/admin/install.php (localhost only), or `php admin/install.php` with MAMP's PHP.
+- Install / migrate: http://localhost:8888/visualeditor/admin/install.php (localhost only), or `php admin/install.php` with MAMP's PHP. Live: `/admin/update.php` when logged in.
 - Site: http://localhost:8888/visualeditor/ (also `/about`, and any unknown slug shows the 404 page).
 - Lint: `php -l <file>` (system `php` is 7.4; use MAMP's `/Applications/MAMP/bin/php/php8.2.0/bin/php` to run tools).
 - Component variants: `admin/tools/setup.php` (localhost page or CLI: no args = list, `install <id>...`, `update`); bank path in config `library_path`. Generates `site/scss/_components.scss`, `site/js/components.js`, `site/project.json`.

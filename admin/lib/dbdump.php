@@ -27,6 +27,28 @@ function ve_dump_project_tables(): array
 }
 
 /**
+ * Dump to a file, gzipped when the name ends in .gz; creates the folder.
+ * Throws RuntimeException when the file cannot be written.
+ */
+function ve_dump_file(string $file, array $opts = []): array
+{
+    $dir = dirname($file);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+        throw new RuntimeException("Cannot create $dir");
+    }
+    $gz = str_ends_with($file, '.gz');
+    $fh = $gz ? @gzopen($file, 'wb6') : @fopen($file, 'wb');
+    if (!$fh) {
+        throw new RuntimeException("Cannot write $file");
+    }
+    try {
+        return ve_dump_write($fh, $opts);
+    } finally {
+        $gz ? gzclose($fh) : fclose($fh);
+    }
+}
+
+/**
  * Write a dump of the project's tables that exist in the current database.
  * $out: a stream (fopen'd file, gzopen'd file or php://output).
  * $opts: users (bool, include the users table), note (string, a header line).
