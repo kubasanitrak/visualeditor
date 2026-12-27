@@ -42,10 +42,17 @@ function ve_dump_file(string $file, array $opts = []): array
         throw new RuntimeException("Cannot write $file");
     }
     try {
-        return ve_dump_write($fh, $opts);
-    } finally {
+        $result = ve_dump_write($fh, $opts);
+    } catch (Throwable $ex) {
         $gz ? gzclose($fh) : fclose($fh);
+        @unlink($file); // half a dump is worse than none
+        throw $ex;
     }
+    if (!($gz ? gzclose($fh) : fclose($fh))) {
+        @unlink($file);
+        throw new RuntimeException("Cannot write $file");
+    }
+    return $result;
 }
 
 /**
@@ -62,7 +69,10 @@ function ve_dump_write($out, array $opts = []): array
         fn($t) => in_array($t, $existing, true) && ($t !== 'users' || !empty($opts['users']))));
 
     $bytes = 0;
-    $w = function (string $s) use ($out, &$bytes) { $bytes += strlen($s); fwrite($out, $s); };
+    $w = function (string $s) use ($out, &$bytes) {
+        $bytes += strlen($s);
+        if (fwrite($out, $s) !== strlen($s)) throw new RuntimeException('The dump could not be written (is the disk full?).');
+    };
     $server = (string) $pdo->query('SELECT VERSION()')->fetchColumn();
     $w("-- Visual Editor database dump\n"
      . '-- ' . gmdate('Y-m-d H:i:s') . " UTC, from " . preg_replace('/[\r\n]/', ' ', $server) . "\n"
@@ -72,6 +82,7 @@ function ve_dump_write($out, array $opts = []): array
      . "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\nSET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';\nSET time_zone = '+00:00';\n\n");
 
     // Timestamps come out as stored, in UTC, whatever the server's own zone.
+    $zone = $pdo->query('SELECT @@session.time_zone')->fetchColumn();
     $pdo->exec("SET time_zone = '+00:00'");
     $counts = [];
     foreach ($tables as $table) {
@@ -103,6 +114,7 @@ function ve_dump_write($out, array $opts = []): array
         $counts[$table] = $rows;
     }
     $w("SET FOREIGN_KEY_CHECKS = 1;\n");
+    $pdo->exec('SET time_zone = ' . $pdo->quote($zone)); // the request may go on (daily backup)
     return ['tables' => $counts, 'bytes' => $bytes];
 }
 

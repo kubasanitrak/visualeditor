@@ -6,4 +6,4 @@
  * with the version recorded in the database and runs pending migrations.
  */
 
-const VE_CORE_VERSION = '0.5.0';
+const VE_CORE_VERSION = '0.6.0';

@@ -500,3 +500,14 @@ html:not(.ve-admin-editing) figcaption.ve-admin-ghost { display: none; }
 .ve-admin-login label.ve-admin-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
 .ve-admin-login .ve-admin-check input { width: auto; }
 .ve-admin-bar .ve-admin-update-link { color: var(--ve-admin-danger); text-decoration: none; }
+
+/* ---------- backups page (admin/backup.php) ---------- */
+.ve-admin-login h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.ve-admin-login form { margin: 0; }
+.ve-admin-login form > .ve-admin-btn-primary { width: 100%; }
+.ve-admin-backups { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
+.ve-admin-backups li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--ve-admin-line); }
+.ve-admin-backups li:first-child { border-top: 0; }
+.ve-admin-backups small { display: block; font-size: 12px; }
+.ve-admin-login .ve-admin-backups .ve-admin-btn { height: 30px; }
+.ve-admin-site-foot { margin: 20px 0 0; padding-top: 12px; border-top: 1px solid var(--ve-admin-line); }

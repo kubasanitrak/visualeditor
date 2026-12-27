@@ -10,9 +10,7 @@
 require dirname(__DIR__) . '/site/lib/render.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/migrate.php';
-require __DIR__ . '/lib/dbdump.php';
-
-const VE_UPDATE_BACKUPS_KEEP = 5;
+require __DIR__ . '/lib/backup.php';
 
 $self = ve_url('admin/update.php');
 if (!ve_admin_user()) {
@@ -22,7 +20,6 @@ if (!ve_admin_user()) {
 ve_admin_headers();
 header('X-Robots-Tag: noindex');
 
-$backupDir = dirname(__DIR__) . '/config/backups';
 $log = [];
 $error = '';
 $backup = null;
@@ -35,17 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         @set_time_limit(300);
         $skipBackup = !empty($_POST['skip_backup']);
         if (!$skipBackup) {
-            $name = preg_replace('/[^A-Za-z0-9_-]/', '', (string) (ve_config()['db']['name'] ?? 'site'));
-            $file = "$backupDir/$name-before-" . VE_CORE_VERSION . '-' . date('Ymd-His') . '.sql.gz';
             try {
-                ve_dump_file($file, ['users' => true, 'note' => 'Backup before updating to admin core ' . VE_CORE_VERSION]);
-                $backup = basename($file);
-                // Keep the newest few; older backups only fill up the hosting.
-                $old = glob("$backupDir/*-before-*.sql.gz") ?: [];
-                usort($old, fn($a, $b) => filemtime($b) <=> filemtime($a));
-                foreach (array_slice($old, VE_UPDATE_BACKUPS_KEEP) as $f) {
-                    @unlink($f);
-                }
+                $backup = ve_backup_save('before', VE_CORE_VERSION . '-' . date('Ymd-His'), 'Backup before updating to admin core ' . VE_CORE_VERSION);
             } catch (Throwable $ex) {
                 $error = 'The backup could not be written, so nothing was changed. '
                        . 'Make config/ writable for PHP, or take a backup in phpMyAdmin (Export) and tick "I have my own backup".';
@@ -109,7 +97,7 @@ $home = ve_base_url() . '/';
         <?php else: ?>
             <p>No database changes, only the version is recorded.</p>
         <?php endif; ?>
-        <p class="ve-admin-muted">A backup of the database is saved in <code>config/backups/</code> first (the <?= VE_UPDATE_BACKUPS_KEEP ?> newest are kept).</p>
+        <p class="ve-admin-muted">A backup of the database is saved in <code>config/backups/</code> first (the <?= VE_BACKUP_KEEP['before'] ?> newest are kept).</p>
         <?php if ($error && !$ran): ?>
             <label class="ve-admin-check"><input type="checkbox" name="skip_backup" value="1"> I have my own backup</label>
         <?php endif; ?>

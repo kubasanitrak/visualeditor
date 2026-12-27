@@ -1,7 +1,7 @@
 /* Styling pickers (Phase 2). Everything here is built from site/styles.manifest.json,
    served by the API as style.config: groups -> chips, palette -> swatches, options -> chips. */
 
-import { api, el, icon, toast, drawer } from './util.js';
+import { api, config, el, icon, toast, drawer } from './util.js';
 import { renderNavigationTab, renderHeaderFooterTab, showChrome } from './chrome.js';
 import { renderTypeTab } from './type.js';
 
@@ -161,7 +161,7 @@ export function openSitePanel(pageId, tab = 'style') {
         else renderStyleTab(panel, pageId);
     };
     bar.append(...tabs.map(([id, label]) => el('button.ve-admin-tab', { type: 'button', role: 'tab', dataset: { tab: id }, onclick: () => show(id) }, label)));
-    d.body.append(bar, panel);
+    d.body.append(bar, panel, el('p.ve-admin-site-foot', {}, el('a', { href: config.backup }, 'Backups'), el('span.ve-admin-muted', {}, ': download all your content')));
     show(tab);
     return d;
 }

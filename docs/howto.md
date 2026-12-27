@@ -20,6 +20,7 @@ Contents
    [Figma convention](#figma-convention-for-designers)
 10. [Removing the editor from a site](#10-removing-the-editor-from-a-site)
 11. [Troubleshooting](#11-troubleshooting)
+12. [Backups](#12-backups)
 
 ---
 
@@ -242,8 +243,8 @@ password; leave it out if you create the account on live instead.
      phpMyAdmin yourself, tick **I have my own backup** and press the
      button again.
    - *Migration … failed*: the ones before it stay applied. Note the message,
-     restore the backup if the site misbehaves (phpMyAdmin → Import, the
-     `.sql.gz` from `config/backups/`), and fix the cause.
+     restore the backup if the site misbehaves ([section 12](#12-backups)),
+     and fix the cause.
    - *Database was updated by newer editor code*: older files were uploaded
      over newer ones. Upload the newer `admin/` folder again.
 4. Reload the site and check that editing still works.
@@ -278,6 +279,7 @@ To release an editor update to live sites:
 |---------|--------------|-------------------------------------------------------------------------|
 | 0.4.0   | Dec 8, 2026  | First numbered version: Update page, version record (no new migration). |
 | 0.5.0   | Dec 27, 2026 | Security: login limit (migration `005`), a password change ends other sessions, safer links, SVGs and uploads. Everyone logs in once more after this update. Also upload `index.php` and `uploads/.htaccess`. |
+| 0.6.0   | Dec 27, 2026 | Backups page (full download) and a daily database backup on the server (no new migration). |
 
 ## 7. Moving content between local and live
 
@@ -694,3 +696,40 @@ newer) and add an account ([section 4](#4-admin-accounts-and-passwords),
 | Links on live go to `localhost` | Absolute local links typed into text | Change them to page links in the editor; `db.php export` lists them. |
 | Live login fails after an import | The dump carried other admin accounts (`--with-users`, or a phpMyAdmin export) | Log in with the password from the source site, or import again with `--keep-users` / without `--with-users`. |
 | Editor bar missing after login | Old cached page, or `admin/` folder missing | Reload; check `admin/bootstrap.php` exists. |
+
+## 12. Backups
+
+The content lives in the database and in `uploads/`; a backup needs both.
+
+**Full backup, by hand.** Log in, open **Site → Backups** (or
+`/admin/backup.php`) and press **Download full backup**. You get one zip with
+`database.sql` and the `uploads/` folder. Do it before bigger changes and
+about once a month, and keep the file somewhere other than the hosting. Keep
+it private: it holds the login accounts (passwords only as hashes). It does
+not hold `config/config.php` or the site's code. Over 4 GB, download
+`uploads/` by FTP instead.
+
+**Database backups on the server, automatic.** Before the first change of
+each day the editor saves the database to `config/backups/` (14 kept), and
+the Update page does so before every update (5 kept). The Backups page lists
+them for download. They help against a mistake in the texts, not against
+losing the server, and they do not contain uploaded files. If PHP cannot
+write into `config/`, the page says so; editing goes on without them.
+
+**Restore on the live site**
+
+1. Download a full backup first: restoring replaces everything written since.
+2. phpMyAdmin → the site's database → **Import** → `database.sql` from the
+   zip, or a `.sql.gz` from the server as it is.
+3. Upload the zip's `uploads/` folder over the one on the server by FTP
+   (after a database-only backup: skip this; files deleted since then stay
+   missing).
+4. Log in with the password from the time of the backup. If the editor bar
+   shows **Update**, run it.
+
+**Restore or look at it locally**: unzip, then
+`php admin/tools/db.php import database.sql` (add `--keep-users` to keep your
+local account) and copy `uploads/`. See [section 7](#7-moving-content-between-local-and-live).
+
+**On a new server**: do the first deploy ([section 5](#5-first-deploy-to-a-live-server))
+with `database.sql` and `uploads/` from the backup.

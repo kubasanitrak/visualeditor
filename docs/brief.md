@@ -733,7 +733,15 @@ header/footer.
   errors to visitors; admin pages could be framed; uploads lacked nosniff;
   very large photos could exhaust memory.*
 
-- [ ] Backups of DB and uploads
+- [x] Backups of DB and uploads
+  *Done (Dec 27, 2026), core 0.6.0. `admin/backup.php` (link in the Site
+  panel): one zip with `database.sql` + `uploads/`, streamed without a
+  temporary copy or the zip extension (up to 4 GB). Automatic: the database
+  is saved to `config/backups/` before the first change of each day (14
+  kept) and before updates (5 kept); a failure never blocks editing.
+  Restore is by phpMyAdmin / FTP or `db.php import`, not a button in the
+  editor. Tested on a copy: both kinds restored to identical data and
+  files. Guide: howto §12.*
 
 - [ ] Google login (next wave)
 

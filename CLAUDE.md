@@ -20,7 +20,8 @@ Deploy guide + DB moves done: `admin/tools/db.php export|import` over `admin/lib
 Core versioning done: `VE_CORE_VERSION` in `admin/version.php` (bump per release + changelog row in howto §6), setting `core` = {version, updated_at}; `admin/lib/migrate.php` (`ve_migrations_status|run()`, `ve_core_state()` -> `update|newer-db|null`) shared by `install.php` and `admin/update.php` (logged-in owner, backs up to `config/backups/` first, git-ignored); bootstrap passes `config.update`, editor bar shows the link. Updates arrive by FTP (no remote download).
 Detach procedure done (howto §10): delete `admin/` (on live never just rename: the login stays reachable), then `config/backups/`, the config `admin` block and `users` rows; pages come out byte-identical.
 Security done (core 0.5.0): login limit `admin/lib/throttle.php` (`ve_login_attempt()` before `ve_admin_login()`, table `login_attempts`, no limit while the table is missing); sessions carry `ve_key` (from the password hash), so a password change ends them; `ve_admin_headers()` on every admin page; localhost-only tools use `ve_is_local_request()` (`admin/lib/local.php`); rich-text links allow only http(s), mailto, tel or no scheme.
-- **Next:** Phase 4: backups of DB and uploads.
+Backups done (core 0.6.0): `admin/lib/backup.php` (`ve_backup_save(kind)` daily|before into `config/backups/`, `ve_backup_daily()` called by every API POST, `ve_backup_stream()` = store-only zip written straight to the output), page `admin/backup.php`; restore by phpMyAdmin or `db.php import` (howto §12).
+- **Next:** Phase 4 gate: deploy to a live client site, then remove the admin core there. Google login is the next wave.
 
 ## Hard constraints
 

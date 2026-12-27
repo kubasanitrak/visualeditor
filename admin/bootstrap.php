@@ -22,6 +22,7 @@ require_once __DIR__ . '/lib/migrate.php';
     $config = [
         'api'    => ve_url('admin/api.php'),
         'logout' => ve_url('admin/logout.php'),
+        'backup' => ve_url('admin/backup.php'),
         'base'   => ve_base_url(),
         'csrf'   => ve_admin_csrf(),
         'user'   => $user['email'],

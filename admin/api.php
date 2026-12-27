@@ -47,6 +47,7 @@ require __DIR__ . '/lib/media.php';
 require __DIR__ . '/lib/styles.php';
 require __DIR__ . '/lib/chrome.php';
 require __DIR__ . '/lib/fonts.php';
+require __DIR__ . '/lib/backup.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -78,6 +79,11 @@ if ($method === 'POST' && str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? 
     }
 }
 $id = (int) ($in['id'] ?? $_GET['id'] ?? 0);
+
+// Every POST changes something: before the first one of the day, save the database as it is.
+if ($method === 'POST') {
+    ve_backup_daily();
+}
 
 // The page the editor shows (util.js sends it): re-rendered menu items mark its link as current.
 if ($shownId = (int) ($_SERVER['HTTP_X_VE_PAGE'] ?? 0)) {
