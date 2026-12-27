@@ -709,10 +709,29 @@ header/footer.
   with the version and notes admin/ changes since the last bump. Changelog
   and release steps in howto §6.*
 
-- [ ] Detach procedure, tested: remove /admin/, site keeps working
+- [x] Detach procedure, tested: remove /admin/, site keeps working
+  *Done (Dec 27, 2026): howto §10. Tested with the upload package on a copy
+  of the dev site (own database): every page, the 404 page and a redirect,
+  with template and block-built header/footer, came out byte-identical
+  with `admin/`, without it, and with the accounts and the config `admin`
+  block removed too. Renaming the folder is not enough on a live server
+  (the login still answers at the new address), so the guide says delete.
+  Reattaching (upload `admin/`, add an account) works. No code changes
+  were needed.*
 
-- [ ] Security: password hashing, CSRF tokens, upload type/size checks,
+- [x] Security: password hashing, CSRF tokens, upload type/size checks,
   rate-limited login
+  *Done (Dec 27, 2026), core 0.5.0. Login limit: `admin/lib/throttle.php`,
+  migration 005: 10 failures per address in 15 minutes, 100 per account in
+  an hour; hashed, kept a day, never exported; off until the migration has
+  run so the owner can still log in to update. Reviewed and sound: password
+  hashing, CSRF on every write (GET never changes anything), upload type by
+  content, size limits. Fixed: response time revealed which emails have an
+  account; the login could redirect to another site; sessions outlived a
+  password change; `javascript:` links could be disguised in rich text;
+  localhost-only tools trusted a proxy's address; a host could show PHP
+  errors to visitors; admin pages could be framed; uploads lacked nosniff;
+  very large photos could exhaust memory.*
 
 - [ ] Backups of DB and uploads
 

@@ -67,6 +67,7 @@ Every database change, in order. When a migration is added, add a row here.
 | `002_seed_demo`  | Phase 0        | Inserts the demo pages (home, about, 404), demo images and theme settings.   | Runs on **any** empty database, live included. See [first deploy](#5-first-deploy-to-a-live-server). |
 | `003_redirects`  | Phase 1 (gaps) | Creates `redirects`: old page addresses send visitors to the new one (301).  | Without it the site still works, but renamed pages lose their old address. |
 | `004_palette_tokens` | Phase 2    | Switches the demo dark band (item 12) from raw colours to palette colours (`dark` / `light`). | Only touches that item, and only if it still has the original demo colours. Without it the band looks the same but ignores palette changes. |
+| `005_login_attempts` | Phase 4    | Creates `login_attempts`: counts failed logins (hashed, deleted after a day). | Without it login works, but guessing passwords is not limited. |
 
 To see what a database already has, look at the `schema_migrations` table in
 phpMyAdmin: one row per applied migration.
@@ -118,6 +119,23 @@ INSERT INTO users (email, password_hash) VALUES ('second@example.com', 'PASTE-TH
 ```
 
 **Remove an account**: `DELETE FROM users WHERE email = '…';`
+
+Changing a password (or removing an account) logs that account out
+everywhere at once.
+
+**Login limit**: after 10 wrong passwords from one internet address within
+15 minutes, or 100 for one account within an hour, the login refuses more
+tries until the time shown has passed. A correct login clears the count. To
+unlock at once, in phpMyAdmin:
+
+```sql
+DELETE FROM login_attempts;
+```
+
+The limits are in `admin/lib/throttle.php`. If the hosting puts a proxy in
+front of PHP, all visitors may share one address: then somebody else's wrong
+passwords can lock you out for those 15 minutes too. The limit does not
+replace a long, unique password.
 
 The login page is `/admin/` (it forwards to `admin/login.php`). After
 logging in, the editor bar appears at the bottom of every page.
@@ -259,6 +277,7 @@ To release an editor update to live sites:
 | Version | Date         | Changes                                                                 |
 |---------|--------------|-------------------------------------------------------------------------|
 | 0.4.0   | Dec 8, 2026  | First numbered version: Update page, version record (no new migration). |
+| 0.5.0   | Dec 27, 2026 | Security: login limit (migration `005`), a password change ends other sessions, safer links, SVGs and uploads. Everyone logs in once more after this update. Also upload `index.php` and `uploads/.htaccess`. |
 
 ## 7. Moving content between local and live
 
@@ -621,12 +640,38 @@ Importing an unchanged starter file reports "No changes".
 
 ## 10. Removing the editor from a site
 
-When a project ends, delete (or rename) the `admin/` folder on the server.
-The site keeps rendering from the database; the login, editor and API are
-gone. Leave the database and `uploads/` as they are.
+When a project ends, remove the `admin/` folder. The site keeps rendering
+from the database exactly as before; the login, the editor and the API are
+gone.
 
-To check it locally: rename `admin/` to `_admin/`, reload the site, then
-rename it back.
+1. **Back up**: export the whole database in phpMyAdmin (Export) and download
+   `uploads/`. Keep a copy of the `admin/` folder too, or note its version
+   (`admin/version.php`), in case the editor comes back.
+2. **Delete `admin/` on the server. Do not just rename it**: a renamed folder
+   is still reachable, so its login page would keep answering at the new
+   address.
+3. **Clean up what only the editor used** (recommended: these hold email
+   addresses and password hashes):
+   - `config/backups/`: delete the folder.
+   - the `admin` block in `config/config.php`: delete it.
+   - the accounts, in phpMyAdmin: `DELETE FROM users;`
+4. **Check**: the home page, one more page and an unknown address (the 404
+   page) look as before, and `/admin/` shows the 404 page.
+
+**Keep** the rest: the database with its other tables, `uploads/`, `site/`,
+`index.php`, `.htaccess` and `config/config.php`. The site still needs PHP
+and the database, so the hosting has to stay as it is.
+
+A site that never had the editor, or a clean re-upload without it:
+`php admin/tools/build.php --site-only` ([section 5](#5-first-deploy-to-a-live-server)).
+
+**Bringing the editor back**: upload `admin/` again (the same version or
+newer) and add an account ([section 4](#4-admin-accounts-and-passwords),
+*Add another account*) if you deleted them. Log in; if the bar shows
+**Update**, run it ([section 6](#6-updating-a-live-site)).
+
+**Quick check while developing** (on your machine only): rename `admin/` to
+`_admin/`, reload the site, then rename it back.
 
 ## 11. Troubleshooting
 
@@ -639,6 +684,7 @@ rename it back.
 | **Version mismatch** in the editor bar | Older `admin/` files were uploaded over newer ones | Upload the newer `admin/` folder again. |
 | PHP syntax errors when running the installer from Terminal | System `php` (7.4) instead of MAMP's | Use `/Applications/MAMP/bin/php/php8.2.0/bin/php`. |
 | Login says *Wrong email or password* for a known account | Hash in `config.php` changed after the account existed | Update the hash in the `users` table ([section 4](#4-admin-accounts-and-passwords)). |
+| Login says *Too many attempts* | 10 wrong passwords from one address in 15 minutes (or 100 for one account in an hour) | Wait the minutes shown, or in phpMyAdmin run `DELETE FROM login_attempts;` ([section 4](#4-admin-accounts-and-passwords)). |
 | Uploads fail with *not writable* | `uploads/` permissions on the server | Make it writable by PHP (755 or 775). |
 | Uploads fail with *too large* | PHP limits `upload_max_filesize` / `post_max_size`, or `upload_max_mb` in config | Raise the limit in the hosting panel or `config.php`. |
 | Old page address shows 404 instead of redirecting | `003_redirects` not applied on that database | Apply it ([section 6](#6-updating-a-live-site)). |

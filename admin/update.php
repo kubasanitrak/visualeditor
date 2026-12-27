@@ -19,7 +19,7 @@ if (!ve_admin_user()) {
     header('Location: ' . ve_url('admin/login.php') . '?next=' . rawurlencode($self));
     exit;
 }
-header('Cache-Control: no-store, private');
+ve_admin_headers();
 header('X-Robots-Tag: noindex');
 
 $backupDir = dirname(__DIR__) . '/config/backups';

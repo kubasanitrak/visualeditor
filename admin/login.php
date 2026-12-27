@@ -4,10 +4,12 @@
 require dirname(__DIR__) . '/site/lib/render.php';
 require __DIR__ . '/lib/auth.php';
 
+ve_admin_headers();
+
 $home = ve_base_url() . '/';
 $next = (string) ($_GET['next'] ?? $_POST['next'] ?? '');
-// Only allow redirects back into this site.
-if ($next === '' || !str_starts_with($next, $home) || str_starts_with($next, '//') || preg_match('/[\r\n]/', $next)) {
+// Only allow redirects back into this site (browsers read "/\" like "//", another site).
+if (!str_starts_with($next, $home) || str_starts_with($next, '//') || preg_match('/[\x00-\x20\\\\]/', $next)) {
     $next = $home;
 }
 
@@ -22,11 +24,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string) ($_POST['email'] ?? ''));
     if (!ve_admin_csrf_ok($_POST['csrf'] ?? null)) {
         $error = 'Your session expired. Please try again.';
+    } elseif ($wait = ve_login_attempt($email)) {
+        http_response_code(429);
+        header('Retry-After: ' . $wait);
+        $minutes = (int) ceil($wait / 60);
+        $error = "Too many attempts. Try again in $minutes minute" . ($minutes === 1 ? '' : 's') . '.';
     } elseif (ve_admin_login($email, (string) ($_POST['password'] ?? ''))) {
         header('Location: ' . $next, true, 303);
         exit;
     } else {
-        usleep(400000); // slow down guessing; full rate limiting is Phase 4
+        usleep(400000); // slows guessing a little even before the limit (admin/lib/throttle.php)
         $error = 'Wrong email or password.';
     }
 }

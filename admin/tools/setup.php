@@ -27,11 +27,11 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
 require $root . '/site/lib/db.php'; // ve_config() only; no database needed
+require $root . '/admin/lib/local.php';
 
 $isCli = PHP_SAPI === 'cli';
 if (!$isCli) {
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-    if (!in_array($ip, ['127.0.0.1', '::1'], true)) {
+    if (!ve_is_local_request()) {
         http_response_code(403);
         exit('Setup is available on localhost only.');
     }

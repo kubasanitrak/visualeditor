@@ -1,8 +1,13 @@
 # Uploaded files are served as static files only; never execute scripts here.
-<FilesMatch "\.(php|phtml|php\d|phar|pl|py|cgi|sh)$">
+<FilesMatch "(?i)\.(php|phtml|phps|php\d|phar|pl|py|cgi|sh|shtml|asp|aspx|jsp|html?|xhtml)(\.|$)">
     Require all denied
 </FilesMatch>
 Options -Indexes -ExecCGI
+
+# Browsers must not guess another type than the one the file is served as.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>
 
 # SVGs are sanitised on upload; opened directly they still run nothing.
 <IfModule mod_headers.c>

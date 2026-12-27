@@ -15,7 +15,7 @@ require_once __DIR__ . '/lib/migrate.php';
         return;
     }
 
-    header('Cache-Control: no-store, private');
+    ve_admin_headers();
 
     $assets = ve_url('admin/assets/');
     $v = (string) max(array_map('filemtime', [__FILE__, ...glob(__DIR__ . '/assets/*.*'), ...glob(__DIR__ . '/assets/js/*.js')]));

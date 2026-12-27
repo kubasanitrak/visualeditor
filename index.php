@@ -11,6 +11,8 @@ $config = ve_config();
 if (!empty($config['debug'])) {
     ini_set('display_errors', '1');
     error_reporting(E_ALL);
+} else {
+    ini_set('display_errors', '0'); // never show PHP errors to visitors, whatever the host's default
 }
 
 // Slug = request path minus the base folder, e.g. /visualeditor/about -> about

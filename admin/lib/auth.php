@@ -5,7 +5,29 @@
  * never get a session (and pages stay cacheable for them).
  */
 
+require_once __DIR__ . '/throttle.php';
+
 const VE_ADMIN_SESSION = 've_admin';
+
+// Never show PHP errors to visitors on a live site (whatever the host's default is).
+if (empty(ve_config()['debug'])) {
+    ini_set('display_errors', '0');
+}
+
+/** Headers for the admin's own pages: no caching, no framing by other sites (clickjacking). */
+function ve_admin_headers(): void
+{
+    header('Cache-Control: no-store, private');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+}
+
+/** Ties a session to the current password: changing the password logs out every other session. */
+function ve_admin_session_key(?string $passwordHash): string
+{
+    return hash('sha256', 'session:' . $passwordHash);
+}
 
 function ve_admin_is_https(): bool
 {
@@ -43,26 +65,33 @@ function ve_admin_user(): ?array
     }
     $user = null;
     if (ve_admin_session() && !empty($_SESSION['ve_uid'])) {
-        $row = q('SELECT id, email FROM users WHERE id = ?', [(int) $_SESSION['ve_uid']])->fetch();
-        $user = $row ?: null;
+        $row = q('SELECT id, email, password_hash FROM users WHERE id = ?', [(int) $_SESSION['ve_uid']])->fetch();
+        if ($row && hash_equals(ve_admin_session_key($row['password_hash']), (string) ($_SESSION['ve_key'] ?? ''))) {
+            $user = ['id' => $row['id'], 'email' => $row['email']];
+        }
     }
     return $user;
 }
 
+/** Checks the password and starts the session. The caller asks ve_login_attempt() first. */
 function ve_admin_login(string $email, string $password): ?array
 {
     $row = q('SELECT id, email, password_hash FROM users WHERE email = ?', [trim($email)])->fetch();
-    // Verify against a dummy hash when the user is unknown, so timing does not reveal accounts.
-    $hash = $row['password_hash'] ?? password_hash(random_bytes(16), PASSWORD_DEFAULT);
-    if (!password_verify($password, $hash) || !$row) {
+    $known = $row && $row['password_hash'];
+    // Unknown account: do the same work on an existing hash (never accepted), so the
+    // response time does not reveal which emails have an account.
+    $hash = $known ? $row['password_hash'] : (string) q('SELECT password_hash FROM users WHERE password_hash IS NOT NULL ORDER BY id LIMIT 1')->fetchColumn();
+    if (!password_verify($password, $hash) || !$known) {
         return null;
     }
-    if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
-        q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $row['id']]);
+    if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        q('UPDATE users SET password_hash = ? WHERE id = ?', [$hash, $row['id']]);
     }
+    ve_login_clear($email);
     ve_admin_session(true);
     session_regenerate_id(true);
-    $_SESSION = ['ve_uid' => (int) $row['id']];
+    $_SESSION = ['ve_uid' => (int) $row['id'], 've_key' => ve_admin_session_key($hash)];
     q('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?', [$row['id']]);
     return ['id' => (int) $row['id'], 'email' => $row['email']];
 }

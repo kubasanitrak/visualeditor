@@ -80,6 +80,7 @@ function ve_admin_svg_clean(DOMElement $el): void
         $drop = str_starts_with($local, 'on')
             || preg_match('/(javascript|vbscript|data)\s*:/i', $value)
             || preg_match('/url\s*\(\s*[\'"]?\s*(?!#)/i', $value)
+            || ($local === 'style' && str_contains($value, '\\')) // CSS escapes could hide a url()
             || preg_match('/expression\s*\(|@import|behavior\s*:/i', $value)
             || ($local === 'href' && !str_starts_with(trim($value), '#'));
         if ($drop) {

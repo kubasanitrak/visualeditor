@@ -453,7 +453,10 @@ function ve_admin_clean_html(string $html): string
                 $node->removeAttribute($attr->nodeName);
             }
             if ($tag === 'a') {
-                $safe = $href !== '' && !preg_match('/^\s*(javascript|data|vbscript):/i', $href);
+                // Browsers ignore control characters in an address ("java<tab>script:"), so drop them
+                // before looking; then only known schemes, or none (a path or #anchor).
+                $href = preg_replace('/[\x00-\x1f\x7f]+/', '', $href);
+                $safe = $href !== '' && (preg_match('/^(https?|mailto|tel):/i', $href) || !preg_match('/^\s*[a-z][a-z0-9+.-]*:/i', $href));
                 $node->setAttribute('href', $safe ? $href : '#');
                 if (preg_match('#^https?://#i', $href)) {
                     $node->setAttribute('rel', 'noopener');

@@ -79,7 +79,8 @@ function ve_dump_write($out, array $opts = []): array
         $create = preg_replace('/utf8mb4_0900_[a-z_]+/', 'utf8mb4_unicode_ci', $create);
         $w("-- $table\nDROP TABLE IF EXISTS `$table`;\n$create;\n");
 
-        $stmt = $pdo->query("SELECT * FROM `$table`");
+        // Failed-login counts are short-lived and belong to this server only: structure, no rows.
+        $stmt = $pdo->query("SELECT * FROM `$table`" . ($table === 'login_attempts' ? ' WHERE 1 = 0' : ''));
         $rows = 0;
         $batch = [];
         $size = 0;

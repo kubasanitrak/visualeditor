@@ -20,15 +20,18 @@ function ve_admin_uploads_dir(): string
     return dirname(__DIR__, 2) . '/uploads';
 }
 
+/** A php.ini size ("64M") in bytes. */
+function ve_admin_bytes(string $v): int
+{
+    $n = (int) $v;
+    return match (strtolower(substr(trim($v), -1))) { 'g' => $n << 30, 'm' => $n << 20, 'k' => $n << 10, default => $n };
+}
+
 function ve_admin_max_upload(): int
 {
-    $toBytes = function (string $v): int {
-        $n = (int) $v;
-        return match (strtolower(substr(trim($v), -1))) { 'g' => $n << 30, 'm' => $n << 20, 'k' => $n << 10, default => $n };
-    };
     $limits = array_filter([
-        $toBytes((string) ini_get('upload_max_filesize')),
-        $toBytes((string) ini_get('post_max_size')),
+        ve_admin_bytes((string) ini_get('upload_max_filesize')),
+        ve_admin_bytes((string) ini_get('post_max_size')),
         ((int) (ve_config()['upload_max_mb'] ?? 64)) << 20,
     ]);
     return $limits ? min($limits) : 64 << 20;
@@ -159,6 +162,15 @@ function ve_admin_store_upload(array $file): array
     return ve_admin_media_out(q('SELECT * FROM media WHERE id = ?', [$id])->fetch());
 }
 
+/** Can GD decode this image within PHP's memory limit? (About 5 bytes a pixel.) */
+function ve_admin_image_fits(string $path): bool
+{
+    $limit = ve_admin_bytes((string) ini_get('memory_limit'));
+    if ($limit <= 0) return true; // -1 = no limit
+    [$w, $h] = @getimagesize($path) ?: [0, 0];
+    return $w * $h * 5 + (int) @filesize($path) < $limit - memory_get_usage();
+}
+
 /** Small WebP (or JPEG) thumbnail for the tray. Returns its path relative to /uploads, or null. */
 function ve_admin_make_thumb(string $path, string $filename, string $mime): ?string
 {
@@ -167,6 +179,9 @@ function ve_admin_make_thumb(string $path, string $filename, string $mime): ?str
     }
     if ($mime === 'image/avif' && !function_exists('imagecreatefromavif')) {
         return null;
+    }
+    if (!ve_admin_image_fits($path)) {
+        return null; // too many pixels for this server's memory: the tray shows the image itself
     }
     $src = @imagecreatefromstring((string) file_get_contents($path));
     if (!$src) {
@@ -177,6 +192,10 @@ function ve_admin_make_thumb(string $path, string $filename, string $mime): ?str
     if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
         $o = (int) (@exif_read_data($path)['Orientation'] ?? 1);
         $angle = [3 => 180, 6 => -90, 8 => 90][$o] ?? 0;
+        if ($angle && !ve_admin_image_fits($path)) { // rotating needs a second copy in memory
+            imagedestroy($src);
+            return null;
+        }
         if ($angle && ($rotated = imagerotate($src, $angle, 0))) {
             imagedestroy($src);
             $src = $rotated;

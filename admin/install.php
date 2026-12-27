@@ -8,11 +8,11 @@
  */
 
 require dirname(__DIR__) . '/site/lib/db.php';
+require __DIR__ . '/lib/local.php';
 
 $isCli = PHP_SAPI === 'cli';
 if (!$isCli) {
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-    if (!in_array($ip, ['127.0.0.1', '::1'], true)) {
+    if (!ve_is_local_request()) {
         http_response_code(403);
         exit('Installer is available on localhost only.');
     }
